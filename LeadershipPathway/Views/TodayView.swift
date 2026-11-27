@@ -2,12 +2,16 @@ import SwiftUI
 
 struct TodayView: View {
     @EnvironmentObject private var store: ProgressStore
+    @EnvironmentObject private var group: GroupStore
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
                     summaryCard
+                    if let prompt = currentPrompt {
+                        promptCard(prompt)
+                    }
                     if let day = store.nextDay {
                         nextReadingCard(day)
                     } else {
@@ -22,6 +26,28 @@ struct TodayView: View {
             .background(Color(.systemGroupedBackground))
             .navigationTitle("Today")
         }
+    }
+
+    private var currentPrompt: WeeklyPrompt? {
+        guard group.isInGroup else { return nil }
+        let week = group.groupWeek(totalWeeks: store.plan.weeks.count) ?? store.nextDay?.week ?? 1
+        return group.prompts[week]
+    }
+
+    private func promptCard(_ prompt: WeeklyPrompt) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("WEEK \(prompt.week) DISCUSSION", systemImage: "bubble.left.and.bubble.right.fill")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Color.accentColor)
+            Text(prompt.text)
+                .font(.body)
+            if let name = group.group?.leaderName, !name.isEmpty {
+                Text("From \(name)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .card()
     }
 
     private var summaryCard: some View {
@@ -183,4 +209,5 @@ struct ScheduleBadge: View {
 #Preview {
     TodayView()
         .environmentObject(ProgressStore.preview)
+        .environmentObject(GroupStore.shared)
 }

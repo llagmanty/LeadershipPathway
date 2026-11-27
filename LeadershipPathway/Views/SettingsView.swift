@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @EnvironmentObject private var store: ProgressStore
+    @EnvironmentObject private var group: GroupStore
 
     @AppStorage("reminderEnabled") private var reminderEnabled = false
     @AppStorage("reminderTime") private var reminderTime = SettingsView.defaultReminderTime
@@ -38,14 +39,22 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    Toggle("Track a schedule", isOn: hasStartDate)
-                    if store.startDate != nil {
-                        DatePicker("Start date", selection: startDate, displayedComponents: .date)
+                    if let groupStart = group.group?.startDate {
+                        LabeledContent("Start date", value: groupStart.formatted(date: .abbreviated, time: .omitted))
+                    } else {
+                        Toggle("Track a schedule", isOn: hasStartDate)
+                        if store.startDate != nil {
+                            DatePicker("Start date", selection: startDate, displayedComponents: .date)
+                        }
                     }
                 } header: {
                     Text("Schedule")
                 } footer: {
-                    Text("The plan has 5 reading days per week. With a start date, the app tells you whether you're on track, ahead or behind.")
+                    if group.group?.startDate != nil {
+                        Text("Your group leader sets the start date, so everyone in \(group.group?.name ?? "the group") follows the same schedule.")
+                    } else {
+                        Text("The plan has 5 reading days per week. With a start date, the app tells you whether you're on track, ahead or behind.")
+                    }
                 }
 
                 Section {
@@ -113,4 +122,5 @@ struct SettingsView: View {
 #Preview {
     SettingsView()
         .environmentObject(ProgressStore.preview)
+        .environmentObject(GroupStore.shared)
 }

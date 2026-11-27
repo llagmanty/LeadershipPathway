@@ -161,4 +161,5 @@ struct DayRow: View {
 #Preview {
     PlanView()
         .environmentObject(ProgressStore.preview)
+        .environmentObject(GroupStore.shared)
 }
