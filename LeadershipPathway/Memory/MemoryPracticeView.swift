@@ -30,6 +30,12 @@ struct MemoryPracticeView: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
 
+                    if mode != .test, !work.isScripture || esv.hasKey {
+                        AudioControl(source: work.audioSource, title: work.reciteTitle, showsRepeat: true)
+                            .padding(12)
+                            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
+
                     if let full = MemoryContent.fullText(work, course: course, esv: esv) {
                         let text = MemoryText(full: full, newPart: MemoryContent.newText(work, esv: esv))
                         if mode == .test {

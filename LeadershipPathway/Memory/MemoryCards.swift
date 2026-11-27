@@ -45,6 +45,10 @@ struct MemoryWorkCard: View {
                 Text(failure).font(.footnote).foregroundStyle(.secondary)
             }
 
+            if !work.isScripture || esv.hasKey {
+                AudioControl(source: work.audioSource, title: work.reciteTitle, showsRepeat: true)
+            }
+
             HStack(spacing: 8) {
                 Image(systemName: store.practisedMemoryToday ? "checkmark.circle.fill" : "circle.dashed")
                     .foregroundStyle(store.practisedMemoryToday ? Color.green : Color.secondary)
@@ -171,6 +175,9 @@ struct MemoryWorkSection: View {
                         .font(.system(.subheadline, design: .serif))
                         .foregroundStyle(.secondary)
                 }
+            }
+            if !week.memory.isScripture || esv.hasKey {
+                AudioControl(source: week.memory.audioSource, title: week.memory.reciteTitle, showsRepeat: true)
             }
             Button {
                 practising = PracticeMode.forDay(Date(), dueDate: week.dueDate)

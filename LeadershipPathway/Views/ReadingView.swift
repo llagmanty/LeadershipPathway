@@ -25,6 +25,12 @@ struct ReadingView: View {
                             .foregroundStyle(passage.category.color)
                     }
 
+                    if esv.hasKey {
+                        AudioControl(source: .esv(reference: reference), title: reference)
+                            .padding(12)
+                            .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
+
                     if let text = esv.reading(for: reference) {
                         Text(Self.format(text))
                             .font(.system(.body, design: .serif))
