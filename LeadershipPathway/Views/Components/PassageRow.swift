@@ -5,6 +5,7 @@ struct PassageRow: View {
     @EnvironmentObject private var store: ProgressStore
     let day: ReadingDay
     let index: Int
+    @State private var reading = false
 
     private var passage: Passage { day.passages[index] }
     private var isComplete: Bool { store.isComplete(day, passage: index) }
@@ -32,14 +33,18 @@ struct PassageRow: View {
         }
         .buttonStyle(.plain)
         .overlay(alignment: .trailing) {
-            if let url = BibleLink.url(book: passage.book, reference: passage.reference) {
-                Link(destination: url) {
-                    Image(systemName: "book")
-                        .font(.body)
-                        .padding(8)
-                }
-                .accessibilityLabel("Read \(passage.displayName) in the Bible app")
+            Button {
+                reading = true
+            } label: {
+                Image(systemName: "book")
+                    .font(.body)
+                    .padding(8)
             }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("Read \(passage.displayName)")
+        }
+        .sheet(isPresented: $reading) {
+            ReadingView(day: day, index: index)
         }
         .sensoryFeedback(.success, trigger: isComplete) { _, new in new }
         .accessibilityAddTraits(isComplete ? .isSelected : [])
