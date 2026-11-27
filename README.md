@@ -29,12 +29,25 @@ python3 tools/build_plan.py
 
 | Tab | What it does |
 | --- | --- |
-| **Today** | Overall progress ring, streak, and on-track status. Shows the next unread day with a checkbox for each passage, plus the current week at a glance. |
-| **Plan** | All 34 weeks with per-week progress. You can jump to the current week and hide completed weeks. Open a week to see its days; swipe a day to mark it read or unread. |
+| **Today** | Progress ring and streak, on-track status against the course calendar, this week's **memory work** card with today's practice step and audio, the next reading day, and the course week (Knowing God chapter, meeting night). |
+| **Plan** | All 34 weeks with per-week progress. Open a week to see its days; swipe a day to mark it read or unread. |
+| **Group** | Start a reading group or join one through an invite link. Members see who has read today, days completed and on-track status; share reflections; the leader posts a weekly discussion question and can nudge members. |
 | **Progress** | Days, weeks, passages and streak; progress for each track; a 34 × 5 heatmap of the whole plan. |
-| **Settings** | Optional start date for on-track/ahead/behind tracking (5 days per week), a daily reminder notification, and a progress reset. |
+| **Settings** | Course schedule, daily reminder, progress reset, ESV notice. |
 
-Each day also has a **notes & reflections** field. Progress is saved on the device as JSON in Application Support.
+### Course calendar and memory work
+
+`LeadershipPathway/Resources/course.json` holds the Sovereign Grace Church Leadership Group plan (Oct 21, 2026 – Jun 23, 2027): each week's Wednesday due date, Thursday meetings, Knowing God chapter and memory work (Colossians 3:1–17, then the Nicene Creed). Course week *N* covers plan week *N*. "On track" means every week whose due date has passed is read in full. For a new course, replace `course.json`.
+
+Memory practice steps up through the week: read, first letters, gaps, mostly hidden, then a typed or dictated test with a score.
+
+### ESV text and audio
+
+Reading text, memory text and audio come from Crossway's [ESV API](https://api.esv.org). Put the API key in `LeadershipPathway/Resources/ESVKey.txt` (one line). The file is git-ignored; without it the app still runs and passages open in the Bible app instead. Memory verses are cached on the device; reading text and audio are streamed, within Crossway's storage limits. Bible-app links use bible.com (ESV, version 59), which open YouVersion when installed. The Nicene Creed is read aloud with the system voice.
+
+### Groups (iCloud)
+
+Groups use CloudKit sharing in the container `iCloud.com.miguelserna.leadershippathway`. A group is a record zone in the leader's private database, shared as a whole zone through a public read/write link; members reach it through their shared database. Group data counts against the leader's iCloud storage (a few hundred KB a year), so the app costs users nothing. Debug builds on a real device create one record of every type once, so the schema can be deployed to Production from the CloudKit Console after model changes.
 
 ### Requirements
 
@@ -45,7 +58,7 @@ Each day also has a **notes & reflections** field. Progress is saved on the devi
 
 1. Open `LeadershipPathway.xcodeproj` in Xcode.
 2. Select the **LeadershipPathway** scheme and an iPhone simulator, then press ⌘R.
-3. To run on a physical device, choose your team under *Signing & Capabilities*. If you need a unique bundle identifier, change it from `com.leadershippathway.app`.
+3. The project is signed with the team `LTA88BWZS2` and bundle ID `com.miguelserna.leadershippathway`.
 4. Run the unit tests with ⌘U.
 
 The project uses Xcode's synchronized folders, so new files added under `LeadershipPathway/` or `LeadershipPathwayTests/` are picked up automatically.
