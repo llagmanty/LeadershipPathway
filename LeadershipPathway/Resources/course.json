@@ -1,0 +1,399 @@
+{
+ "title": "Leadership Group · Reading & Memory Plan",
+ "church": "Sovereign Grace Church",
+ "meetingTime": "Thursday, 7:30–9:00 pm",
+ "weeks": [
+  {
+   "week": 1,
+   "dueDate": "2026-10-21",
+   "meeting": true,
+   "knowingGod": "Ch. 1. The Study of God",
+   "memory": {
+    "series": "Colossians 3",
+    "part": 1,
+    "newReference": "Colossians 3:1",
+    "reciteReference": "Colossians 3:1"
+   }
+  },
+  {
+   "week": 2,
+   "dueDate": "2026-10-28",
+   "meeting": false,
+   "knowingGod": null,
+   "memory": {
+    "series": "Colossians 3",
+    "part": 2,
+    "newReference": "Colossians 3:2",
+    "reciteReference": "Colossians 3:1–2"
+   }
+  },
+  {
+   "week": 3,
+   "dueDate": "2026-11-04",
+   "meeting": false,
+   "knowingGod": "Ch. 2. The People Who Know Their God",
+   "memory": {
+    "series": "Colossians 3",
+    "part": 3,
+    "newReference": "Colossians 3:3",
+    "reciteReference": "Colossians 3:1–3"
+   }
+  },
+  {
+   "week": 4,
+   "dueDate": "2026-11-11",
+   "meeting": false,
+   "knowingGod": "Ch. 3. Knowing and Being Known",
+   "memory": {
+    "series": "Colossians 3",
+    "part": 4,
+    "newReference": "Colossians 3:4",
+    "reciteReference": "Colossians 3:1–4"
+   }
+  },
+  {
+   "week": 5,
+   "dueDate": "2026-11-18",
+   "meeting": false,
+   "knowingGod": null,
+   "memory": {
+    "series": "Colossians 3",
+    "part": 5,
+    "newReference": "Colossians 3:5",
+    "reciteReference": "Colossians 3:1–5"
+   }
+  },
+  {
+   "week": 6,
+   "dueDate": "2026-11-25",
+   "meeting": true,
+   "knowingGod": "Ch. 4. The Only True God",
+   "memory": {
+    "series": "Colossians 3",
+    "part": 6,
+    "newReference": "Colossians 3:6",
+    "reciteReference": "Colossians 3:1–6"
+   }
+  },
+  {
+   "week": 7,
+   "dueDate": "2026-12-02",
+   "meeting": false,
+   "knowingGod": "Ch. 5. God Incarnate",
+   "memory": {
+    "series": "Colossians 3",
+    "part": 7,
+    "newReference": "Colossians 3:7",
+    "reciteReference": "Colossians 3:1–7"
+   }
+  },
+  {
+   "week": 8,
+   "dueDate": "2026-12-09",
+   "meeting": true,
+   "knowingGod": null,
+   "memory": {
+    "series": "Colossians 3",
+    "part": 8,
+    "newReference": "Colossians 3:8",
+    "reciteReference": "Colossians 3:1–8"
+   }
+  },
+  {
+   "week": 9,
+   "dueDate": "2026-12-16",
+   "meeting": false,
+   "knowingGod": "Ch. 6. He Shall Testify",
+   "memory": {
+    "series": "Colossians 3",
+    "part": 9,
+    "newReference": "Colossians 3:9",
+    "reciteReference": "Colossians 3:1–9"
+   },
+   "note": "Christmas & New Year break: no homework due Dec 23 or Dec 30. Keep the daily reading going and use the fortnight to catch up."
+  },
+  {
+   "week": 10,
+   "dueDate": "2027-01-06",
+   "meeting": false,
+   "knowingGod": "Ch. 7. God Unchanging",
+   "memory": {
+    "series": "Colossians 3",
+    "part": 10,
+    "newReference": "Colossians 3:10",
+    "reciteReference": "Colossians 3:1–10"
+   }
+  },
+  {
+   "week": 11,
+   "dueDate": "2027-01-13",
+   "meeting": true,
+   "knowingGod": null,
+   "memory": {
+    "series": "Colossians 3",
+    "part": 11,
+    "newReference": "Colossians 3:11",
+    "reciteReference": "Colossians 3:1–11"
+   }
+  },
+  {
+   "week": 12,
+   "dueDate": "2027-01-20",
+   "meeting": false,
+   "knowingGod": "Ch. 8. The Majesty of God",
+   "memory": {
+    "series": "Colossians 3",
+    "part": 12,
+    "newReference": "Colossians 3:12",
+    "reciteReference": "Colossians 3:1–12"
+   }
+  },
+  {
+   "week": 13,
+   "dueDate": "2027-01-27",
+   "meeting": true,
+   "knowingGod": null,
+   "memory": {
+    "series": "Colossians 3",
+    "part": 13,
+    "newReference": "Colossians 3:13",
+    "reciteReference": "Colossians 3:1–13"
+   }
+  },
+  {
+   "week": 14,
+   "dueDate": "2027-02-03",
+   "meeting": false,
+   "knowingGod": "Ch. 9. God Only Wise",
+   "memory": {
+    "series": "Colossians 3",
+    "part": 14,
+    "newReference": "Colossians 3:14",
+    "reciteReference": "Colossians 3:1–14"
+   }
+  },
+  {
+   "week": 15,
+   "dueDate": "2027-02-10",
+   "meeting": true,
+   "knowingGod": "Ch. 10. God's Wisdom and Ours",
+   "memory": {
+    "series": "Colossians 3",
+    "part": 15,
+    "newReference": "Colossians 3:15",
+    "reciteReference": "Colossians 3:1–15"
+   }
+  },
+  {
+   "week": 16,
+   "dueDate": "2027-02-17",
+   "meeting": false,
+   "knowingGod": null,
+   "memory": {
+    "series": "Colossians 3",
+    "part": 16,
+    "newReference": "Colossians 3:16",
+    "reciteReference": "Colossians 3:1–16"
+   }
+  },
+  {
+   "week": 17,
+   "dueDate": "2027-02-24",
+   "meeting": true,
+   "knowingGod": "Ch. 11. Thy Word Is Truth",
+   "memory": {
+    "series": "Colossians 3",
+    "part": 17,
+    "newReference": "Colossians 3:17",
+    "reciteReference": "Colossians 3:1–17"
+   }
+  },
+  {
+   "week": 18,
+   "dueDate": "2027-03-03",
+   "meeting": false,
+   "knowingGod": "Ch. 12. The Love of God",
+   "memory": {
+    "series": "Nicene Creed",
+    "part": 1,
+    "clause": "We believe in one God, the Father Almighty, Maker of heaven and earth, of all things visible and invisible."
+   }
+  },
+  {
+   "week": 19,
+   "dueDate": "2027-03-10",
+   "meeting": true,
+   "knowingGod": null,
+   "memory": {
+    "series": "Nicene Creed",
+    "part": 2,
+    "clause": "And in one Lord Jesus Christ, the only begotten Son of God, begotten of his Father before all worlds,"
+   }
+  },
+  {
+   "week": 20,
+   "dueDate": "2027-03-17",
+   "meeting": false,
+   "knowingGod": "Ch. 13. The Grace of God",
+   "memory": {
+    "series": "Nicene Creed",
+    "part": 3,
+    "clause": "God of God, Light of Light, very God of very God,"
+   }
+  },
+  {
+   "week": 21,
+   "dueDate": "2027-03-24",
+   "meeting": true,
+   "knowingGod": "Ch. 14. God the Judge",
+   "memory": {
+    "series": "Nicene Creed",
+    "part": 4,
+    "clause": "begotten, not made, being of one substance with the Father; by whom all things were made;"
+   }
+  },
+  {
+   "week": 22,
+   "dueDate": "2027-03-31",
+   "meeting": false,
+   "knowingGod": null,
+   "memory": {
+    "series": "Nicene Creed",
+    "part": 5,
+    "clause": "who for us and for our salvation came down from heaven,"
+   }
+  },
+  {
+   "week": 23,
+   "dueDate": "2027-04-07",
+   "meeting": true,
+   "knowingGod": "Ch. 15. The Wrath of God",
+   "memory": {
+    "series": "Nicene Creed",
+    "part": 6,
+    "clause": "and was incarnate by the Holy Spirit of the virgin Mary, and was made man;"
+   }
+  },
+  {
+   "week": 24,
+   "dueDate": "2027-04-14",
+   "meeting": false,
+   "knowingGod": null,
+   "memory": {
+    "series": "Nicene Creed",
+    "part": 7,
+    "clause": "and was crucified also for us under Pontius Pilate; he suffered and was buried;"
+   }
+  },
+  {
+   "week": 25,
+   "dueDate": "2027-04-21",
+   "meeting": true,
+   "knowingGod": "Ch. 16. Goodness and Severity",
+   "memory": {
+    "series": "Nicene Creed",
+    "part": 8,
+    "clause": "and the third day he rose again according to the Scriptures,"
+   }
+  },
+  {
+   "week": 26,
+   "dueDate": "2027-04-28",
+   "meeting": false,
+   "knowingGod": "Ch. 17. The Jealous God",
+   "memory": {
+    "series": "Nicene Creed",
+    "part": 9,
+    "clause": "and ascended into heaven, and is seated at the right hand of the Father;"
+   }
+  },
+  {
+   "week": 27,
+   "dueDate": "2027-05-05",
+   "meeting": false,
+   "knowingGod": null,
+   "memory": {
+    "series": "Nicene Creed",
+    "part": 10,
+    "clause": "and he shall come again, with glory, to judge both the living and the dead; whose kingdom shall have no end."
+   }
+  },
+  {
+   "week": 28,
+   "dueDate": "2027-05-12",
+   "meeting": true,
+   "knowingGod": "Ch. 18. The Heart of the Gospel",
+   "memory": {
+    "series": "Nicene Creed",
+    "part": 11,
+    "clause": "And we believe in the Holy Spirit, the Lord and giver of life,"
+   }
+  },
+  {
+   "week": 29,
+   "dueDate": "2027-05-19",
+   "meeting": false,
+   "knowingGod": "Ch. 19. Sons of God",
+   "memory": {
+    "series": "Nicene Creed",
+    "part": 12,
+    "clause": "who proceeds from the Father and the Son;"
+   }
+  },
+  {
+   "week": 30,
+   "dueDate": "2027-05-26",
+   "meeting": true,
+   "knowingGod": null,
+   "memory": {
+    "series": "Nicene Creed",
+    "part": 13,
+    "clause": "who with the Father and the Son together is worshiped and glorified;"
+   }
+  },
+  {
+   "week": 31,
+   "dueDate": "2027-06-02",
+   "meeting": false,
+   "knowingGod": "Ch. 20. Thou Our Guide",
+   "memory": {
+    "series": "Nicene Creed",
+    "part": 14,
+    "clause": "who spoke by the prophets;"
+   }
+  },
+  {
+   "week": 32,
+   "dueDate": "2027-06-09",
+   "meeting": true,
+   "knowingGod": "Ch. 21. These Inward Trials",
+   "memory": {
+    "series": "Nicene Creed",
+    "part": 15,
+    "clause": "and we believe in one holy catholic and apostolic church;"
+   }
+  },
+  {
+   "week": 33,
+   "dueDate": "2027-06-16",
+   "meeting": false,
+   "knowingGod": null,
+   "memory": {
+    "series": "Nicene Creed",
+    "part": 16,
+    "clause": "we acknowledge one baptism for the remission of sins;"
+   }
+  },
+  {
+   "week": 34,
+   "dueDate": "2027-06-23",
+   "meeting": true,
+   "knowingGod": "Ch. 22. The Adequacy of God",
+   "memory": {
+    "series": "Nicene Creed",
+    "part": 17,
+    "clause": "and we look for the resurrection of the dead, and the life of the world to come. Amen."
+   }
+  }
+ ]
+}

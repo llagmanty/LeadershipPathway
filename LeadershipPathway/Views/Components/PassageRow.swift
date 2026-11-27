@@ -31,6 +31,16 @@ struct PassageRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .overlay(alignment: .trailing) {
+            if let url = BibleLink.url(book: passage.book, reference: passage.reference) {
+                Link(destination: url) {
+                    Image(systemName: "book")
+                        .font(.body)
+                        .padding(8)
+                }
+                .accessibilityLabel("Read \(passage.displayName) in the Bible app")
+            }
+        }
         .sensoryFeedback(.success, trigger: isComplete) { _, new in new }
         .accessibilityAddTraits(isComplete ? .isSelected : [])
         .accessibilityHint(isComplete ? "Marks this passage as unread" : "Marks this passage as read")

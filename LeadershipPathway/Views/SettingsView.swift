@@ -79,6 +79,19 @@ struct SettingsView: View {
                     Text("Clears every checked passage and note. Your start date is kept.")
                 }
 
+                Section {
+                    LabeledContent("Course", value: Course.bundled.church)
+                    if let first = Course.bundled.weeks.first, let last = Course.bundled.weeks.last {
+                        LabeledContent("Dates", value: "\(first.dueDate.formatted(date: .abbreviated, time: .omitted)) – \(last.dueDate.formatted(date: .abbreviated, time: .omitted))")
+                    }
+                    LabeledContent("Meetings", value: Course.bundled.meetingTime)
+                    LabeledContent("ESV verse text", value: ESVService.shared.hasKey ? "Connected" : "No API key")
+                } header: {
+                    Text("Reading & memory plan")
+                } footer: {
+                    Text("Bible links open the ESV in the Bible app. " + ESVService.copyrightNotice)
+                }
+
                 Section("About") {
                     LabeledContent("Plan", value: store.plan.subtitle)
                     LabeledContent("Weeks", value: "\(store.plan.weeks.count)")

@@ -9,6 +9,9 @@ struct TodayView: View {
             ScrollView {
                 VStack(spacing: 16) {
                     summaryCard
+                    if let courseWeek = Course.bundled.currentWeek() {
+                        MemoryWorkCard(week: courseWeek)
+                    }
                     if let prompt = currentPrompt {
                         promptCard(prompt)
                     }
@@ -19,6 +22,9 @@ struct TodayView: View {
                     }
                     if let week = store.nextDay.flatMap({ store.plan.week($0.week) }) {
                         weekCard(week)
+                    }
+                    if let courseWeek = Course.bundled.currentWeek() {
+                        CourseWeekCard(week: courseWeek, course: .bundled)
                     }
                 }
                 .padding()

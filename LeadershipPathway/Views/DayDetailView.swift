@@ -73,6 +73,10 @@ struct DayDetailView: View {
                 .foregroundStyle(complete ? Color.red : Color.accentColor)
             }
 
+            if let courseWeek = Course.bundled.currentWeek() {
+                MemoryWorkSection(week: courseWeek)
+            }
+
             if let week = store.plan.week(day.week) {
                 Section("This week") {
                     Text(week.summary)

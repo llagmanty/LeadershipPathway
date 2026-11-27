@@ -7,6 +7,28 @@ struct ProgressSnapshot: Codable, Equatable {
     var dayCompletionDates: [String: Date] = [:]
     var notes: [String: String] = [:]
     var startDate: Date?
+    /// Calendar day ("2026-12-01") → the course week whose memory work was practised that day.
+    var memoryPracticeDays: [String: Int] = [:]
+    /// Course week → best memory test score, 0–100.
+    var memoryBestScores: [Int: Int] = [:]
+    /// Course weeks whose Knowing God chapter is read.
+    var knowingGodRead: Set<Int> = []
+
+    init(startDate: Date? = nil) {
+        self.startDate = startDate
+    }
+
+    // Files saved before memory work existed don't have the newer keys.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        completedPassages = try container.decodeIfPresent(Set<String>.self, forKey: .completedPassages) ?? []
+        dayCompletionDates = try container.decodeIfPresent([String: Date].self, forKey: .dayCompletionDates) ?? [:]
+        notes = try container.decodeIfPresent([String: String].self, forKey: .notes) ?? [:]
+        startDate = try container.decodeIfPresent(Date.self, forKey: .startDate)
+        memoryPracticeDays = try container.decodeIfPresent([String: Int].self, forKey: .memoryPracticeDays) ?? [:]
+        memoryBestScores = try container.decodeIfPresent([Int: Int].self, forKey: .memoryBestScores) ?? [:]
+        knowingGodRead = try container.decodeIfPresent(Set<Int>.self, forKey: .knowingGodRead) ?? []
+    }
 }
 
 /// Where the reader stands relative to a five-sessions-per-week pace from their start date.
@@ -212,6 +234,61 @@ final class ProgressStore: ObservableObject {
         if difference > 0 { return .ahead(difference) }
         if difference < 0 { return .behind(-difference) }
         return .onTrack
+    }
+
+    // MARK: - Memory work and Knowing God
+
+    private static let dayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter
+    }()
+
+    private func dayKey(_ date: Date) -> String { Self.dayFormatter.string(from: date) }
+
+    var practisedMemoryToday: Bool { snapshot.memoryPracticeDays[dayKey(now())] != nil }
+
+    func markMemoryPractised(week: Int) {
+        snapshot.memoryPracticeDays[dayKey(now())] = week
+    }
+
+    /// Days this week's memory work has been practised.
+    func memoryPracticeCount(week: Int) -> Int {
+        snapshot.memoryPracticeDays.values.filter { $0 == week }.count
+    }
+
+    func bestMemoryScore(week: Int) -> Int? { snapshot.memoryBestScores[week] }
+
+    func recordMemoryScore(_ score: Int, week: Int) {
+        if score > (snapshot.memoryBestScores[week] ?? -1) { snapshot.memoryBestScores[week] = score }
+    }
+
+    /// Consecutive days, ending today or yesterday, with memory practice.
+    var memoryStreak: Int {
+        var cursor = calendar.startOfDay(for: now())
+        if snapshot.memoryPracticeDays[dayKey(cursor)] == nil {
+            guard let yesterday = calendar.date(byAdding: .day, value: -1, to: cursor),
+                  snapshot.memoryPracticeDays[dayKey(yesterday)] != nil else { return 0 }
+            cursor = yesterday
+        }
+        var streak = 0
+        while snapshot.memoryPracticeDays[dayKey(cursor)] != nil {
+            streak += 1
+            guard let previous = calendar.date(byAdding: .day, value: -1, to: cursor) else { break }
+            cursor = previous
+        }
+        return streak
+    }
+
+    func isKnowingGodRead(week: Int) -> Bool { snapshot.knowingGodRead.contains(week) }
+
+    func toggleKnowingGod(week: Int) {
+        if snapshot.knowingGodRead.contains(week) {
+            snapshot.knowingGodRead.remove(week)
+        } else {
+            snapshot.knowingGodRead.insert(week)
+        }
     }
 
     // MARK: - Reset

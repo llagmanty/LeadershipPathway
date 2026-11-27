@@ -256,12 +256,12 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/LeadershipPathway.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = LTA88BWZS2;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				CODE_SIGN_ENTITLEMENTS = Config/LeadershipPathway.entitlements;
 				INFOPLIST_FILE = "Config/LeadershipPathway-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Leadership Pathway";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
@@ -288,12 +288,12 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/LeadershipPathway.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = LTA88BWZS2;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				CODE_SIGN_ENTITLEMENTS = Config/LeadershipPathway.entitlements;
 				INFOPLIST_FILE = "Config/LeadershipPathway-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Leadership Pathway";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
