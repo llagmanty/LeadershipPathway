@@ -42,6 +42,9 @@ enum ScheduleStatus: Equatable {
 @MainActor
 final class ProgressStore: ObservableObject {
     let plan: ReadingPlan
+    /// The church course calendar. When set, "on track" follows its Wednesday due dates;
+    /// without it the app falls back to five reading days a week from a personal start date.
+    let course: Course?
 
     @Published private(set) var snapshot: ProgressSnapshot {
         didSet { save() }
@@ -53,11 +56,13 @@ final class ProgressStore: ObservableObject {
 
     init(
         plan: ReadingPlan,
+        course: Course? = nil,
         storageURL: URL = ProgressStore.defaultStorageURL,
         calendar: Calendar = .current,
         now: @escaping () -> Date = { Date() }
     ) {
         self.plan = plan
+        self.course = course
         self.storageURL = storageURL
         self.calendar = calendar
         self.now = now
@@ -229,6 +234,7 @@ final class ProgressStore: ObservableObject {
     }
 
     var scheduleStatus: ScheduleStatus {
+        if let course { return Self.courseStatus(completedDays: completedDays, course: course, plan: plan, now: now(), calendar: calendar) }
         guard let expected = expectedCompletedDays else { return .notStarted }
         let difference = completedDays - expected
         if difference > 0 { return .ahead(difference) }
@@ -289,6 +295,24 @@ final class ProgressStore: ObservableObject {
         } else {
             snapshot.knowingGodRead.insert(week)
         }
+    }
+
+    /// Course rule: every week whose Wednesday due date has passed should be read in full. Finishing
+    /// the week that's due next counts as on track; reading past it counts as ahead.
+    nonisolated static func courseStatus(completedDays: Int, course: Course, plan: ReadingPlan,
+                                         now: Date, calendar: Calendar) -> ScheduleStatus {
+        let today = calendar.startOfDay(for: now)
+        guard let first = course.weeks.first,
+              let courseStart = calendar.date(byAdding: .day, value: -6, to: first.dueDate),
+              today >= courseStart else { return .notStarted }
+        let weeksPastDue = course.weeks.filter { $0.dueDate < today }.count
+        let daysPerWeek = plan.weeks.first?.days.count ?? 5
+        let total = plan.allDays.count
+        let expected = min(weeksPastDue * daysPerWeek, total)
+        let currentWeekEnd = min(expected + daysPerWeek, total)
+        if completedDays < expected { return .behind(expected - completedDays) }
+        if completedDays > currentWeekEnd { return .ahead(completedDays - currentWeekEnd) }
+        return .onTrack
     }
 
     // MARK: - Reset

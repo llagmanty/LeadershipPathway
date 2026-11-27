@@ -5,7 +5,7 @@ import UIKit
 @main
 struct LeadershipPathwayApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @StateObject private var store = ProgressStore(plan: .bundled)
+    @StateObject private var store = ProgressStore(plan: .bundled, course: .bundled)
     @StateObject private var group = GroupStore.shared
 
     var body: some Scene {

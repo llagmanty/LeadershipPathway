@@ -73,7 +73,7 @@ struct GroupView: View {
     // MARK: - In a group
 
     private var currentWeek: Int {
-        group.groupWeek(totalWeeks: store.plan.weeks.count) ?? store.nextDay?.week ?? 1
+        group.courseWeek ?? store.nextDay?.week ?? 1
     }
 
     private var groupList: some View {
@@ -153,7 +153,7 @@ struct GroupView: View {
             ForEach(group.members) { member in
                 MemberRow(member: member, isMe: member.id == group.myID,
                           isLeader: member.id == group.group?.leaderID,
-                          status: group.status(of: member, totalDays: store.totalDays),
+                          status: group.status(of: member, plan: store.plan),
                           totalDays: store.totalDays)
                     .swipeActions(edge: .trailing) {
                         if group.isLeader, member.id != group.myID {
@@ -203,14 +203,6 @@ struct GroupView: View {
 
     private var aboutSection: some View {
         Section {
-            if group.isLeader {
-                DatePicker("Group start date", selection: Binding(
-                    get: { group.group?.startDate ?? Date() },
-                    set: { date in Task { await group.setStartDate(date) } }
-                ), displayedComponents: .date)
-            } else if let start = group.group?.startDate {
-                LabeledContent("Group start date", value: start.formatted(date: .abbreviated, time: .omitted))
-            }
             if let leader = group.group?.leaderName, !leader.isEmpty {
                 LabeledContent("Leader", value: leader)
             }
@@ -218,7 +210,7 @@ struct GroupView: View {
         } header: {
             Text("Group")
         } footer: {
-            Text("Everyone's on-track status follows the group start date: 5 reading days a week.")
+            Text("On track means each week's readings are done by its Wednesday due date, following the \(Course.bundled.church) plan.")
         }
     }
 
@@ -294,7 +286,6 @@ struct CreateGroupSheet: View {
 
     @State private var name = ""
     @State private var yourName = ""
-    @State private var startDate = Date()
     @State private var working = false
     @State private var error: String?
 
@@ -302,8 +293,7 @@ struct CreateGroupSheet: View {
         NavigationStack {
             Form {
                 Section("Group") {
-                    TextField("Group name, e.g. Tuesday Men's Group", text: $name)
-                    DatePicker("Start date", selection: $startDate, displayedComponents: .date)
+                    TextField("Group name, e.g. Leadership Group", text: $name)
                 }
                 Section {
                     TextField("Your name", text: $yourName)
@@ -343,7 +333,7 @@ struct CreateGroupSheet: View {
             do {
                 try await group.createGroup(name: name.trimmingCharacters(in: .whitespaces),
                                             yourName: yourName.trimmingCharacters(in: .whitespaces),
-                                            startDate: startDate, progress: store)
+                                            progress: store)
                 dismiss()
             } catch {
                 self.error = error.localizedDescription

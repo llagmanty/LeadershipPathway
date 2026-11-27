@@ -36,7 +36,7 @@ struct TodayView: View {
 
     private var currentPrompt: WeeklyPrompt? {
         guard group.isInGroup else { return nil }
-        let week = group.groupWeek(totalWeeks: store.plan.weeks.count) ?? store.nextDay?.week ?? 1
+        let week = group.courseWeek ?? store.nextDay?.week ?? 1
         return group.prompts[week]
     }
 

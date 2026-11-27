@@ -71,34 +71,18 @@ final class GroupStore: ObservableObject {
         reflections.filter { $0.dayKey == dayKey }.sorted { $0.updatedAt < $1.updatedAt }
     }
 
-    /// The plan week the group is on, from the group's start date (five reading days a week).
-    func groupWeek(totalWeeks: Int, now: Date = Date()) -> Int? {
-        guard let start = group?.startDate else { return nil }
-        let calendar = Calendar.current
-        let elapsed = calendar.dateComponents([.day], from: calendar.startOfDay(for: start), to: calendar.startOfDay(for: now)).day ?? 0
-        return min(max(elapsed / 7 + 1, 1), totalWeeks)
-    }
+    /// The course week the group is on: the week whose homework is due next.
+    var courseWeek: Int? { Course.bundled.currentWeek()?.week }
 
-    /// Reading days a member should have finished by today, matching the app's own schedule maths.
-    func expectedDays(totalDays: Int, now: Date = Date()) -> Int? {
-        guard let start = group?.startDate else { return nil }
-        let calendar = Calendar.current
-        let elapsed = calendar.dateComponents([.day], from: calendar.startOfDay(for: start), to: calendar.startOfDay(for: now)).day ?? 0
-        guard elapsed >= 0 else { return 0 }
-        return min((elapsed / 7) * 5 + min(elapsed % 7 + 1, 5), totalDays)
-    }
-
-    func status(of member: GroupMember, totalDays: Int) -> ScheduleStatus {
-        guard let expected = expectedDays(totalDays: totalDays) else { return .notStarted }
-        let difference = member.completedDays - expected
-        if difference > 0 { return .ahead(difference) }
-        if difference < 0 { return .behind(-difference) }
-        return .onTrack
+    /// On track, ahead or behind against the church's Wednesday due dates.
+    func status(of member: GroupMember, plan: ReadingPlan) -> ScheduleStatus {
+        ProgressStore.courseStatus(completedDays: member.completedDays, course: .bundled, plan: plan,
+                                   now: Date(), calendar: .current)
     }
 
     // MARK: - Creating and joining
 
-    func createGroup(name: String, yourName: String, startDate: Date?, progress: ProgressStore) async throws {
+    func createGroup(name: String, yourName: String, progress: ProgressStore) async throws {
         try await requireAccount()
         let me = try await currentUserID()
         myName = yourName
@@ -110,16 +94,11 @@ final class GroupStore: ObservableObject {
         share[CKShare.SystemFieldKey.title] = name
         share.publicPermission = .readWrite
 
-        let info = StudyGroupInfo(name: name, startDate: startDate.map { Calendar.current.startOfDay(for: $0) },
-                                  leaderID: me, leaderName: yourName)
+        let info = StudyGroupInfo(name: name, startDate: nil, leaderID: me, leaderName: yourName)
         let member = makeMember(from: progress, id: me)
-        let results = try await container.privateCloudDatabase.modifyRecords(
-            saving: [share, info.record(in: zoneID), member.record(in: zoneID)], deleting: [])
-        var url: URL?
-        for (_, result) in results.saveResults {
-            let record = try result.get()
-            if let saved = record as? CKShare { url = saved.url }
-        }
+        let saved = try await save([share, info.record(in: zoneID), member.record(in: zoneID)],
+                                   in: container.privateCloudDatabase, policy: .ifServerRecordUnchanged)
+        let url = saved.compactMap { $0 as? CKShare }.first?.url
 
         membership = GroupMembership(zoneName: zoneID.zoneName, ownerName: zoneID.ownerName, isOwner: true, shareURL: url)
         group = info
@@ -146,7 +125,7 @@ final class GroupStore: ObservableObject {
             await subscribeIfNeeded()
             await refresh()
         } catch {
-            errorMessage = "Couldn't join the group: \(error.localizedDescription)"
+            errorMessage = "Couldn't join the group: " + describe(error)
         }
     }
 
@@ -184,7 +163,7 @@ final class GroupStore: ObservableObject {
             clearLocalGroup()
             errorMessage = "This group no longer exists. The leader may have deleted it."
         } catch {
-            errorMessage = "Couldn't update the group: \(error.localizedDescription)"
+            errorMessage = describe(error, context: "Couldn't update the group")
         }
     }
 
@@ -236,12 +215,11 @@ final class GroupStore: ObservableObject {
             let member = makeMember(from: progress, id: me)
             if let last = lastSyncedMember, last.name == member.name, last.completedDayKeys == member.completedDayKeys,
                last.currentStreak == member.currentStreak, last.nextDayKey == member.nextDayKey { return }
-            _ = try await database.modifyRecords(saving: [member.record(in: membership.zoneID)], deleting: [],
-                                                 savePolicy: .changedKeys)
+            try await save([member.record(in: membership.zoneID)])
             lastSyncedMember = member
             if let index = members.firstIndex(where: { $0.id == me }) { members[index] = member } else { members.append(member) }
         } catch {
-            errorMessage = "Couldn't share your progress: \(error.localizedDescription)"
+            errorMessage = "Couldn't share your progress: " + describe(error)
         }
     }
 
@@ -276,12 +254,11 @@ final class GroupStore: ObservableObject {
             }
             let reflection = SharedReflection(authorID: me, authorName: myName.isEmpty ? "Member" : myName,
                                               dayKey: dayKey, text: trimmed, updatedAt: Date())
-            _ = try await database.modifyRecords(saving: [reflection.record(in: membership.zoneID)], deleting: [],
-                                                 savePolicy: .changedKeys)
+            try await save([reflection.record(in: membership.zoneID)])
             reflections.removeAll { $0.id == reflection.id }
             reflections.insert(reflection, at: 0)
         } catch {
-            errorMessage = "Couldn't share your reflection: \(error.localizedDescription)"
+            errorMessage = "Couldn't share your reflection: " + describe(error)
         }
     }
 
@@ -290,43 +267,29 @@ final class GroupStore: ObservableObject {
         do {
             let me = try await currentUserID()
             let name = SharedReflection.recordName(authorID: me, dayKey: dayKey)
-            _ = try await database.modifyRecords(saving: [], deleting: [CKRecord.ID(recordName: name, zoneID: membership.zoneID)])
+            try await delete([CKRecord.ID(recordName: name, zoneID: membership.zoneID)])
             reflections.removeAll { $0.id == name }
         } catch {
-            errorMessage = "Couldn't remove your reflection: \(error.localizedDescription)"
+            errorMessage = "Couldn't remove your reflection: " + describe(error)
         }
     }
 
     // MARK: - Leader tools
-
-    func setStartDate(_ date: Date?) async {
-        guard let membership, var info = group, isLeader else { return }
-        info.startDate = date.map { Calendar.current.startOfDay(for: $0) }
-        do {
-            _ = try await database.modifyRecords(saving: [info.record(in: membership.zoneID)], deleting: [],
-                                                 savePolicy: .changedKeys)
-            group = info
-        } catch {
-            errorMessage = "Couldn't change the start date: \(error.localizedDescription)"
-        }
-    }
 
     func setPrompt(_ text: String, week: Int) async {
         guard let membership, isLeader else { return }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
             if trimmed.isEmpty {
-                _ = try await database.modifyRecords(saving: [], deleting: [
-                    CKRecord.ID(recordName: WeeklyPrompt.recordName(week: week), zoneID: membership.zoneID)])
+                try await delete([CKRecord.ID(recordName: WeeklyPrompt.recordName(week: week), zoneID: membership.zoneID)])
                 prompts[week] = nil
             } else {
                 let prompt = WeeklyPrompt(week: week, text: trimmed, updatedAt: Date())
-                _ = try await database.modifyRecords(saving: [prompt.record(in: membership.zoneID)], deleting: [],
-                                                     savePolicy: .changedKeys)
+                try await save([prompt.record(in: membership.zoneID)])
                 prompts[week] = prompt
             }
         } catch {
-            errorMessage = "Couldn't save the question: \(error.localizedDescription)"
+            errorMessage = "Couldn't save the question: " + describe(error)
         }
     }
 
@@ -335,10 +298,10 @@ final class GroupStore: ObservableObject {
         let nudge = Nudge(toID: member.id, fromName: myName.isEmpty ? "Your group leader" : myName,
                           message: message, createdAt: Date())
         do {
-            _ = try await database.modifyRecords(saving: [nudge.record(in: membership.zoneID)], deleting: [])
+            try await save([nudge.record(in: membership.zoneID)])
             return true
         } catch {
-            errorMessage = "Couldn't send the nudge: \(error.localizedDescription)"
+            errorMessage = "Couldn't send the nudge: " + describe(error)
             return false
         }
     }
@@ -383,7 +346,7 @@ final class GroupStore: ObservableObject {
             }
             clearLocalGroup()
         } catch {
-            errorMessage = "Couldn't leave the group: \(error.localizedDescription)"
+            errorMessage = "Couldn't leave the group: " + describe(error)
         }
     }
 
@@ -397,6 +360,45 @@ final class GroupStore: ObservableObject {
         lastSyncedMember = nil
         needsName = false
         UserDefaults.standard.removeObject(forKey: Keys.subscribedZone)
+    }
+
+    // MARK: - Saving
+
+    /// Saves records and reports the first record that failed. CloudKit reports most problems,
+    /// such as a full iCloud, per record rather than for the whole request.
+    @discardableResult
+    private func save(_ records: [CKRecord], in database: CKDatabase? = nil,
+                      policy: CKModifyRecordsOperation.RecordSavePolicy = .changedKeys) async throws -> [CKRecord] {
+        let results = try await (database ?? self.database).modifyRecords(saving: records, deleting: [], savePolicy: policy)
+        return try results.saveResults.values.map { try $0.get() }
+    }
+
+    private func delete(_ ids: [CKRecord.ID]) async throws {
+        let results = try await database.modifyRecords(saving: [], deleting: ids)
+        for result in results.deleteResults.values {
+            do { try result.get() } catch let error as CKError where error.code == .unknownItem { continue }
+        }
+    }
+
+    /// Plain-language reasons for the errors men are most likely to see.
+    func describe(_ error: Error, context: String? = nil) -> String {
+        if let ckError = error as? CKError {
+            switch ckError.code {
+            case .quotaExceeded:
+                return membership?.isOwner == true
+                    ? "Your iCloud storage is full, so the group can't sync. Free up some space in Settings › your name › iCloud."
+                    : "Your group leader's iCloud storage is full, so the group can't sync until he frees up some space."
+            case .notAuthenticated:
+                return "Sign in to iCloud in the Settings app to use the group."
+            case .networkUnavailable, .networkFailure:
+                return "You're offline. The group will update when you're back online."
+            case .partialFailure:
+                if let first = ckError.partialErrorsByItemID?.values.first { return describe(first, context: context) }
+            default:
+                break
+            }
+        }
+        return context.map { "\($0): \(error.localizedDescription)" } ?? error.localizedDescription
     }
 
     // MARK: - Plumbing
@@ -434,6 +436,40 @@ final class GroupStore: ObservableObject {
     private func requestNotificationPermission() async {
         _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
     }
+
+    #if DEBUG
+    /// Debug builds on a real iPhone: create one record of every group type in a throwaway zone and
+    /// delete it again. That makes CloudKit build the full structure in Development, ready to deploy
+    /// to Production before TestFlight. Runs once per install.
+    func seedSchemaIfNeeded() async {
+        let key = "groupSchemaSeeded-v1"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        do {
+            try await requireAccount()
+            let zoneID = CKRecordZone.ID(zoneName: "SchemaSeed-\(UUID().uuidString)", ownerName: CKCurrentUserDefaultName)
+            let db = container.privateCloudDatabase
+            _ = try await db.modifyRecordZones(saving: [CKRecordZone(zoneID: zoneID)], deleting: [])
+            let share = CKShare(recordZoneID: zoneID)
+            share.publicPermission = .readWrite
+            let now = Date()
+            let records: [CKRecord] = [
+                share,
+                StudyGroupInfo(name: "Seed", startDate: now, leaderID: "seed", leaderName: "Seed").record(in: zoneID),
+                GroupMember(id: "seed", name: "Seed", completedDays: 1, completedDayKeys: ["w1d1"], currentStreak: 1,
+                            lastReadAt: now, nextDayKey: "w1d2", updatedAt: now).record(in: zoneID),
+                SharedReflection(authorID: "seed", authorName: "Seed", dayKey: "w1d1", text: "Seed", updatedAt: now).record(in: zoneID),
+                WeeklyPrompt(week: 1, text: "Seed", updatedAt: now).record(in: zoneID),
+                Nudge(toID: "seed", fromName: "Seed", message: "Seed", createdAt: now).record(in: zoneID),
+            ]
+            try await save(records, in: db, policy: .ifServerRecordUnchanged)
+            _ = try await db.modifyRecordZones(saving: [], deleting: [zoneID])
+            UserDefaults.standard.set(true, forKey: key)
+            print("Group schema seeded in CloudKit Development")
+        } catch {
+            print("Group schema seeding failed: \(error)")
+        }
+    }
+    #endif
 
     private func saveMembership() {
         if let membership, let data = try? JSONEncoder().encode(membership) {

@@ -26,16 +26,17 @@ struct ContentView: View {
                 .tabItem { Label("Settings", systemImage: "gearshape.fill") }
                 .tag(Tab.settings)
         }
-        .task { await group.refresh() }
+        .task {
+            #if DEBUG && !targetEnvironment(simulator)
+            await group.seedSchemaIfNeeded()
+            #endif
+            await group.refresh()
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await group.refresh() } }
         }
         // Publish this man's progress to his group whenever it changes.
         .onChange(of: store.snapshot) { _, _ in group.scheduleMemberSync(from: store) }
-        // The leader's start date sets everyone's on-track status.
-        .onChange(of: group.group?.startDate) { _, date in
-            if let date, store.startDate != date { store.setStartDate(date) }
-        }
         .onChange(of: group.membership) { old, new in
             if old == nil, new != nil { selection = .group }
         }

@@ -21,40 +21,18 @@ struct SettingsView: View {
         )
     }
 
-    private var hasStartDate: Binding<Bool> {
-        Binding(
-            get: { store.startDate != nil },
-            set: { store.setStartDate($0 ? Date() : nil) }
-        )
-    }
-
-    private var startDate: Binding<Date> {
-        Binding(
-            get: { store.startDate ?? Date() },
-            set: { store.setStartDate($0) }
-        )
-    }
-
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    if let groupStart = group.group?.startDate {
-                        LabeledContent("Start date", value: groupStart.formatted(date: .abbreviated, time: .omitted))
-                    } else {
-                        Toggle("Track a schedule", isOn: hasStartDate)
-                        if store.startDate != nil {
-                            DatePicker("Start date", selection: startDate, displayedComponents: .date)
-                        }
+                    if let week = Course.bundled.currentWeek() {
+                        LabeledContent("This week", value: "Week \(week.week), due \(week.dueDate.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))")
                     }
+                    ScheduleBadge(status: store.scheduleStatus)
                 } header: {
                     Text("Schedule")
                 } footer: {
-                    if group.group?.startDate != nil {
-                        Text("Your group leader sets the start date, so everyone in \(group.group?.name ?? "the group") follows the same schedule.")
-                    } else {
-                        Text("The plan has 5 reading days per week. With a start date, the app tells you whether you're on track, ahead or behind.")
-                    }
+                    Text("Each week's readings are due on its Wednesday, following the \(Course.bundled.church) Leadership Group plan. Weeks with a Christmas break are already allowed for.")
                 }
 
                 Section {
@@ -76,7 +54,7 @@ struct SettingsView: View {
                         confirmingReset = true
                     }
                 } footer: {
-                    Text("Clears every checked passage and note. Your start date is kept.")
+                    Text("Clears every checked passage, note and memory score.")
                 }
 
                 Section {
