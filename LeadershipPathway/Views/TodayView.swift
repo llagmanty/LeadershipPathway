@@ -101,12 +101,13 @@ struct TodayView: View {
                 .accessibilityLabel("Open day details and notes")
             }
 
-            ForEach(day.passages.indices, id: \.self) { index in
-                PassageRow(day: day, index: index)
-                if index < day.passages.count - 1 { Divider() }
+            VStack(spacing: 10) {
+                ForEach(day.passages.indices, id: \.self) { index in
+                    PassageTile(day: day, index: index)
+                        // New tiles when Today moves on to the next day, so an open passage never swaps.
+                        .id(day.passageKey(index))
+                }
             }
-
-            ContinueReadingButton(day: day)
         }
         .card()
     }
@@ -154,42 +155,65 @@ struct TodayView: View {
     }
 }
 
-/// Opens the first passage of the day that hasn't been read yet.
-struct ContinueReadingButton: View {
+/// A reading on Today, shown as a large tile. Tapping it opens the passage; it's checked off
+/// from the reading screen once read or heard to the end.
+struct PassageTile: View {
     @EnvironmentObject private var store: ProgressStore
     let day: ReadingDay
-    @State private var reading: PassageSelection?
+    let index: Int
+    @State private var reading = false
 
-    private var nextIndex: Int? { day.passages.indices.first { !store.isComplete(day, passage: $0) } }
+    private var passage: Passage { day.passages[index] }
+    private var isComplete: Bool { store.isComplete(day, passage: index) }
 
     var body: some View {
-        // The sheet hangs off a container that stays put, so it isn't torn down when the last
-        // passage is read and the button goes away.
-        VStack(spacing: 0) {
-            if let index = nextIndex {
-                Button {
-                    reading = PassageSelection(day: day, index: index)
-                } label: {
-                    Text(store.completedPassageCount(day) == 0
-                         ? "Start reading"
-                         : "Continue: \(day.passages[index].displayName)")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-            }
-        }
-        .sheet(item: $reading) { selection in
-            ReadingView(day: selection.day, index: selection.index)
-        }
-    }
-}
+        Button {
+            reading = true
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: passage.category.symbol)
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(isComplete ? Color.white : passage.category.color)
+                    .frame(width: 48, height: 48)
+                    .background(isComplete ? passage.category.color : passage.category.color.opacity(0.18),
+                                in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 
-/// A passage picked to read, with its day pinned so the sheet doesn't change if Today moves on.
-struct PassageSelection: Identifiable {
-    let day: ReadingDay
-    let index: Int
-    var id: String { day.passageKey(index) }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(passage.displayName)
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(isComplete ? Color.secondary : Color.primary)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
+                    Text(isComplete ? "\(passage.category.title) · Read" : passage.category.title)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(passage.category.color)
+                }
+
+                Spacer(minLength: 8)
+
+                Image(systemName: isComplete ? "checkmark.circle.fill" : "chevron.right")
+                    .font(isComplete ? .title2 : .body.weight(.semibold))
+                    .foregroundStyle(isComplete ? AnyShapeStyle(passage.category.color) : AnyShapeStyle(HierarchicalShapeStyle.tertiary))
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(.tertiarySystemGroupedBackground),
+                        in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(passage.category.color.opacity(isComplete ? 0 : 0.35), lineWidth: 1)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .sheet(isPresented: $reading) {
+            ReadingView(day: day, index: index)
+        }
+        .sensoryFeedback(.success, trigger: isComplete) { _, new in new }
+        .accessibilityLabel("\(passage.displayName), \(passage.category.title)")
+        .accessibilityValue(isComplete ? "Read" : "Not read")
+        .accessibilityHint("Opens the passage")
+    }
 }
 
 struct DayChip: View {
