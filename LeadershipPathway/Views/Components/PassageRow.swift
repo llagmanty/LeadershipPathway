@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// A tappable checklist row for one passage of a reading day.
+/// One passage of a reading day. Tapping it opens the passage; it's checked off from there,
+/// once it has been read or heard to the end.
 struct PassageRow: View {
     @EnvironmentObject private var store: ProgressStore
     let day: ReadingDay
@@ -12,7 +13,7 @@ struct PassageRow: View {
 
     var body: some View {
         Button {
-            withAnimation(.snappy) { store.togglePassage(day, index: index) }
+            reading = true
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: isComplete ? "checkmark.circle.fill" : "circle")
@@ -28,26 +29,19 @@ struct PassageRow: View {
                         .foregroundStyle(passage.category.color)
                 }
                 Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .overlay(alignment: .trailing) {
-            Button {
-                reading = true
-            } label: {
-                Image(systemName: "book")
-                    .font(.body)
-                    .padding(8)
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel("Read \(passage.displayName)")
-        }
         .sheet(isPresented: $reading) {
             ReadingView(day: day, index: index)
         }
         .sensoryFeedback(.success, trigger: isComplete) { _, new in new }
-        .accessibilityAddTraits(isComplete ? .isSelected : [])
-        .accessibilityHint(isComplete ? "Marks this passage as unread" : "Marks this passage as read")
+        .accessibilityLabel("\(passage.displayName), \(passage.category.title)")
+        .accessibilityValue(isComplete ? "Read" : "Not read")
+        .accessibilityHint("Opens the passage")
     }
 }

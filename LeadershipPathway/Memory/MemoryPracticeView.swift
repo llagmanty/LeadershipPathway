@@ -4,6 +4,7 @@ import SwiftUI
 struct MemoryPracticeView: View {
     @EnvironmentObject private var store: ProgressStore
     @ObservedObject private var esv = ESVService.shared
+    @ObservedObject private var audio = AudioPlayer.shared
     @Environment(\.dismiss) private var dismiss
 
     let week: CourseWeek
@@ -16,6 +17,34 @@ struct MemoryPracticeView: View {
 
     private let course = Course.bundled
     private var work: MemoryWork { week.memory }
+    private var todayMode: PracticeMode { PracticeMode.forDay(Date(), dueDate: week.dueDate) }
+
+    private var memoryText: MemoryText? {
+        MemoryContent.fullText(work, course: course, esv: esv)
+            .map { MemoryText(full: $0, newPart: MemoryContent.newText(work, esv: esv)) }
+    }
+
+    /// The same words stay hidden for the whole week, so practice builds up.
+    private var hiddenSeed: Int { week.week * 10 + (mode == .gaps ? 1 : 2) }
+
+    private var wordsToCheck: Set<Int> { memoryText?.wordsToCheck(for: mode, seed: hiddenSeed) ?? [] }
+
+    /// Whether the step on screen has been worked through: the audio heard to the end for Read,
+    /// every hidden word checked for the hiding steps, a checked answer for Test.
+    private var stepFinished: Bool {
+        switch mode {
+        case .read:
+            // Without the ESV key there is no audio or text to work through.
+            return audio.hasFinished(work.audioSource.id) || (work.isScripture && !esv.hasKey)
+        case .firstLetters, .gaps, .mostlyHidden:
+            return memoryText != nil && wordsToCheck.isSubset(of: revealed)
+        case .test:
+            return result != nil
+        }
+    }
+
+    /// Easier steps than today's are fine to do, but only today's step or a harder one counts.
+    private var countsToday: Bool { mode.difficulty >= todayMode.difficulty }
 
     var body: some View {
         NavigationStack {
@@ -36,8 +65,7 @@ struct MemoryPracticeView: View {
                             .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
 
-                    if let full = MemoryContent.fullText(work, course: course, esv: esv) {
-                        let text = MemoryText(full: full, newPart: MemoryContent.newText(work, esv: esv))
+                    if let text = memoryText {
                         if mode == .test {
                             testArea(text)
                         } else {
@@ -55,31 +83,72 @@ struct MemoryPracticeView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
-                if mode != .test {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") {
-                            store.markMemoryPractised(week: week.week)
-                            dismiss()
-                        }
-                    }
-                }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
                     Button("Hide keyboard") { typing = false }
                 }
+            }
+            .safeAreaInset(edge: .bottom) {
+                if mode != .test { practiceStatusBar }
             }
             .task { await MemoryContent.load(work, esv: esv) }
             .onChange(of: mode) { _, _ in
                 revealed = []
                 result = nil
             }
+            .onChange(of: stepFinished, initial: true) { _, finished in
+                if finished, countsToday { store.markMemoryPractised(week: week.week) }
+            }
         }
+    }
+
+    // MARK: - Progress through the step
+
+    private var practiceStatusBar: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if stepFinished, countsToday || store.practisedMemoryToday {
+                Label("Today's practice is done", systemImage: "checkmark.circle.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.green)
+                Button {
+                    dismiss()
+                } label: {
+                    Text("Done").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+            } else if stepFinished {
+                Label("Step finished. Today's step is \(todayMode.title), or any harder one.",
+                      systemImage: "info.circle")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            } else {
+                switch mode {
+                case .read:
+                    Label("Listen to the whole passage to finish this step", systemImage: "headphones")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                default:
+                    let total = wordsToCheck.count
+                    let done = wordsToCheck.intersection(revealed).count
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("\(done) of \(total) words checked")
+                            .font(.subheadline.weight(.medium))
+                            .monospacedDigit()
+                        ProgressView(value: Double(done), total: Double(max(total, 1)))
+                    }
+                }
+            }
+        }
+        .padding()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.bar)
     }
 
     // MARK: - Reading steps
 
     private func passage(_ text: MemoryText) -> some View {
-        let hidden = text.hiddenIndices(for: mode, seed: week.week * 10 + (mode == .gaps ? 1 : 2))
+        let hidden = text.hiddenIndices(for: mode, seed: hiddenSeed)
         return FlowLayout {
             ForEach(text.words.indices, id: \.self) { index in
                 let word = text.words[index]
@@ -93,7 +162,7 @@ struct MemoryPracticeView: View {
                     .font(.system(.title3, design: .serif))
                     .foregroundStyle(isNew ? Color.accentColor : Color.primary)
                     .fontWeight(isNew && mode == .read ? .semibold : .regular)
-                    .onTapGesture { revealed.insert(index) }
+                    .onTapGesture { withAnimation(.snappy) { _ = revealed.insert(index) } }
                     .accessibilityLabel(word)
             }
         }

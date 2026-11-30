@@ -20,6 +20,9 @@ final class AudioPlayer: NSObject, ObservableObject {
     /// Plays the same passage again when it ends. Handy for memory work.
     @Published var repeats = false
     @Published private(set) var errorMessage: String?
+    /// Passages (and Creed parts) that have played through to the end at least once since the app opened.
+    /// Reading and memory practice use this to count listening as finishing.
+    @Published private(set) var finishedIDs: Set<String> = []
 
     private var player: AVPlayer?
     private var timeObserver: Any?
@@ -36,6 +39,9 @@ final class AudioPlayer: NSObject, ObservableObject {
     }
 
     func isCurrent(_ id: String) -> Bool { currentID == id }
+
+    /// Whether this passage has been heard all the way through.
+    func hasFinished(_ id: String) -> Bool { finishedIDs.contains(id) }
 
     // MARK: - ESV narration
 
@@ -107,6 +113,7 @@ final class AudioPlayer: NSObject, ObservableObject {
                                                              queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
+                if let id = self.currentID { self.finishedIDs.insert(id) }
                 if self.repeats {
                     self.player?.seek(to: .zero)
                     self.player?.playImmediately(atRate: self.rate)
@@ -240,6 +247,7 @@ final class AudioPlayer: NSObject, ObservableObject {
 extension AudioPlayer: AVSpeechSynthesizerDelegate {
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
         Task { @MainActor in
+            if let id = self.currentID { self.finishedIDs.insert(id) }
             if self.repeats, let text = self.spokenText {
                 self.speak(text)
             } else {

@@ -115,13 +115,16 @@ enum PracticeMode: String, CaseIterable, Identifiable {
 
     var instruction: String {
         switch self {
-        case .read: "Read it out loud three times, slowly. Focus on the new part."
-        case .firstLetters: "Each word shows only its first letter. Say the whole passage. Tap a word to peek."
-        case .gaps: "Half the words are hidden. Say it through, and tap a gap only if you're stuck."
-        case .mostlyHidden: "Most words are hidden. Recite it from memory, peeking as little as you can."
+        case .read: "Listen to the whole passage and read along out loud. Focus on the new part."
+        case .firstLetters: "Each word shows only its first letter. Say each word, then tap it to check yourself."
+        case .gaps: "Half the words are hidden. Say each missing word, then tap it to check yourself."
+        case .mostlyHidden: "Most words are hidden. Recite from memory, tapping each hidden word to check it."
         case .test: "Type the whole passage from memory, then check how you did."
         }
     }
+
+    /// Steps get harder through the week. Finishing today's step or a harder one counts as practice.
+    var difficulty: Int { Self.allCases.firstIndex(of: self) ?? 0 }
 
     /// The step for a given day: read early in the week, test on the last two days before it's due.
     static func forDay(_ date: Date, dueDate: Date, calendar: Calendar = .current) -> PracticeMode {

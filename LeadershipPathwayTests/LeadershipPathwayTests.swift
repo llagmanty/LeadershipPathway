@@ -106,3 +106,29 @@ final class ProgressStoreTests: XCTestCase {
         XCTAssertNotNil(store.startDate)
     }
 }
+
+@MainActor
+final class MemoryPracticeTests: XCTestCase {
+    private let text = MemoryText(full: "If then you have been raised with Christ, seek the things that are above,", newPart: nil)
+
+    func testFirstLettersAsksForEveryWord() {
+        XCTAssertEqual(text.wordsToCheck(for: .firstLetters, seed: 12), Set(text.words.indices))
+    }
+
+    func testHidingStepsAskOnlyForHiddenWords() {
+        for mode in [PracticeMode.gaps, .mostlyHidden] {
+            let hidden = text.hiddenIndices(for: mode, seed: 12)
+            XCTAssertEqual(text.wordsToCheck(for: mode, seed: 12), hidden)
+        }
+    }
+
+    func testReadAndTestHaveNoWordsToCheck() {
+        XCTAssertTrue(text.wordsToCheck(for: .read, seed: 12).isEmpty)
+        XCTAssertTrue(text.wordsToCheck(for: .test, seed: 12).isEmpty)
+    }
+
+    func testStepsGetHarderInOrder() {
+        XCTAssertEqual(PracticeMode.allCases.map(\.difficulty), [0, 1, 2, 3, 4])
+        XCTAssertGreaterThan(PracticeMode.test.difficulty, PracticeMode.mostlyHidden.difficulty)
+    }
+}

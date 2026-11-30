@@ -63,6 +63,16 @@ struct MemoryText {
         return hidden
     }
 
+    /// Words that have to be tapped to check them before a step counts as worked through:
+    /// every word for first letters, the hidden ones for gaps and mostly hidden.
+    func wordsToCheck(for mode: PracticeMode, seed: Int) -> Set<Int> {
+        switch mode {
+        case .firstLetters: Set(words.indices)
+        case .gaps, .mostlyHidden: hiddenIndices(for: mode, seed: seed)
+        case .read, .test: []
+        }
+    }
+
     /// "Christ," becomes "C," and "“If" becomes "“I".
     static func firstLetter(of word: String) -> String {
         var result = ""

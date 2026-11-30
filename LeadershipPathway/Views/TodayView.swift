@@ -106,14 +106,7 @@ struct TodayView: View {
                 if index < day.passages.count - 1 { Divider() }
             }
 
-            Button {
-                withAnimation(.snappy) { store.setDay(day, complete: true) }
-            } label: {
-                Label("Mark day complete", systemImage: "checkmark")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
+            ContinueReadingButton(day: day)
         }
         .card()
     }
@@ -159,6 +152,44 @@ struct TodayView: View {
         }
         .card()
     }
+}
+
+/// Opens the first passage of the day that hasn't been read yet.
+struct ContinueReadingButton: View {
+    @EnvironmentObject private var store: ProgressStore
+    let day: ReadingDay
+    @State private var reading: PassageSelection?
+
+    private var nextIndex: Int? { day.passages.indices.first { !store.isComplete(day, passage: $0) } }
+
+    var body: some View {
+        // The sheet hangs off a container that stays put, so it isn't torn down when the last
+        // passage is read and the button goes away.
+        VStack(spacing: 0) {
+            if let index = nextIndex {
+                Button {
+                    reading = PassageSelection(day: day, index: index)
+                } label: {
+                    Text(store.completedPassageCount(day) == 0
+                         ? "Start reading"
+                         : "Continue: \(day.passages[index].displayName)")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+            }
+        }
+        .sheet(item: $reading) { selection in
+            ReadingView(day: selection.day, index: selection.index)
+        }
+    }
+}
+
+/// A passage picked to read, with its day pinned so the sheet doesn't change if Today moves on.
+struct PassageSelection: Identifiable {
+    let day: ReadingDay
+    let index: Int
+    var id: String { day.passageKey(index) }
 }
 
 struct DayChip: View {

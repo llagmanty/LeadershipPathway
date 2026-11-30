@@ -4,14 +4,27 @@ import SwiftUI
 struct ReadingView: View {
     @EnvironmentObject private var store: ProgressStore
     @ObservedObject private var esv = ESVService.shared
+    @ObservedObject private var audio = AudioPlayer.shared
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
 
     let day: ReadingDay
     let index: Int
 
+    /// Set once the end of the passage text has scrolled into view.
+    @State private var reachedEnd = false
+    /// Set when the text couldn't load and the passage was opened in the Bible app instead.
+    @State private var readInBibleApp = false
+    @State private var viewportHeight: CGFloat = 0
+    @State private var endMarkerY: CGFloat?
+
     private var passage: Passage { day.passages[index] }
     private var reference: String { passage.displayName }
     private var isComplete: Bool { store.isComplete(day, passage: index) }
+    private var bibleURL: URL? { BibleLink.url(book: passage.book, reference: passage.reference) }
+
+    /// A passage counts as read once it has been read or heard to the end.
+    private var canMarkRead: Bool { reachedEnd || audio.hasFinished(reference) || readInBibleApp }
 
     var body: some View {
         NavigationStack {
@@ -40,6 +53,7 @@ struct ReadingView: View {
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                             .padding(.top, 8)
+                        endMarker
                     } else if esv.loading.contains(reference) {
                         ProgressView("Loading the ESV text…")
                             .frame(maxWidth: .infinity)
@@ -51,20 +65,38 @@ struct ReadingView: View {
                                   systemImage: "exclamationmark.triangle")
                                 .foregroundStyle(.secondary)
                             Button("Try again") { Task { await esv.loadReading(reference) } }
+                            if let url = bibleURL {
+                                Button {
+                                    readInBibleApp = true
+                                    openURL(url)
+                                } label: {
+                                    Label("Read it in the Bible app (ESV)", systemImage: "arrow.up.forward.app")
+                                }
+                            }
                         }
                     }
                 }
                 .padding()
                 .padding(.bottom, 80)
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                viewportHeight = height
+                checkReachedEnd()
+            }
             .navigationTitle(day.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
-                if let url = BibleLink.url(book: passage.book, reference: passage.reference) {
+                if let url = bibleURL {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Link(destination: url) { Image(systemName: "arrow.up.forward.app") }
-                            .accessibilityLabel("Open in the Bible app")
+                        Button {
+                            // Only counts when the text couldn't be shown here; otherwise read it in the app.
+                            if esv.reading(for: reference) == nil { readInBibleApp = true }
+                            openURL(url)
+                        } label: {
+                            Image(systemName: "arrow.up.forward.app")
+                        }
+                        .accessibilityLabel("Open in the Bible app")
                     }
                 }
             }
@@ -74,18 +106,46 @@ struct ReadingView: View {
                     withAnimation(.snappy) { store.setPassage(day, index: index, complete: !wasComplete) }
                     if !wasComplete { dismiss() }
                 } label: {
-                    Label(isComplete ? "Read. Mark as unread" : "Mark as read",
-                          systemImage: isComplete ? "arrow.uturn.backward" : "checkmark")
+                    Label(buttonTitle, systemImage: buttonSymbol)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(isComplete ? .secondary : passage.category.color)
                 .controlSize(.large)
+                .disabled(!isComplete && !canMarkRead)
+                .sensoryFeedback(.success, trigger: canMarkRead) { old, new in !old && new && !isComplete }
                 .padding()
                 .background(.bar)
             }
             .task { await esv.loadReading(reference) }
         }
+    }
+
+    private var buttonTitle: String {
+        if isComplete { return "Read. Mark as unread" }
+        return canMarkRead ? "Mark as read" : "Read or listen to the end"
+    }
+
+    private var buttonSymbol: String {
+        if isComplete { return "arrow.uturn.backward" }
+        return canMarkRead ? "checkmark" : "arrow.down"
+    }
+
+    /// Sits under the last verse. Once it scrolls into view, the whole passage has been on screen.
+    private var endMarker: some View {
+        Color.clear
+            .frame(height: 1)
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .scrollView).minY } action: { minY in
+                endMarkerY = minY
+                checkReachedEnd()
+            }
+    }
+
+    /// Latches once the end marker has scrolled up into view, clear of the bottom edge. The extra
+    /// bottom padding on the text means it can always be scrolled this far, whatever the screen size.
+    private func checkReachedEnd() {
+        guard !reachedEnd, viewportHeight > 0, let y = endMarkerY else { return }
+        if y < viewportHeight - 40 { reachedEnd = true }
     }
 
     /// Turns the API's plain text into something easy to read: small verse numbers and bold headings.

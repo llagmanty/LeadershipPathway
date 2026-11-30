@@ -108,23 +108,26 @@ struct WeekDetailView: View {
                         DayRow(day: day)
                     }
                     .swipeActions(edge: .leading) {
-                        let complete = store.isComplete(day)
-                        Button {
-                            store.setDay(day, complete: !complete)
-                        } label: {
-                            Label(complete ? "Unread" : "Read", systemImage: complete ? "arrow.uturn.backward" : "checkmark")
+                        // Days are only marked read from their passages; a swipe can only undo.
+                        if store.completedPassageCount(day) > 0 {
+                            Button {
+                                store.setDay(day, complete: false)
+                            } label: {
+                                Label("Unread", systemImage: "arrow.uturn.backward")
+                            }
+                            .tint(.gray)
                         }
-                        .tint(complete ? Color.gray : Color.green)
                     }
                 }
             }
         }
         .navigationTitle("Week \(week.number)")
         .toolbar {
-            Button(store.isComplete(week) ? "Mark all unread" : "Mark all read") {
-                let complete = !store.isComplete(week)
-                withAnimation {
-                    for day in week.days { store.setDay(day, complete: complete) }
+            if store.weekFraction(week) > 0 {
+                Button("Mark all unread") {
+                    withAnimation {
+                        for day in week.days { store.setDay(day, complete: false) }
+                    }
                 }
             }
         }

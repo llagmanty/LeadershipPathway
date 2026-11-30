@@ -18,15 +18,13 @@ struct MemoryWorkCard: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Color.accentColor)
                 Spacer()
-                Text("Due \(week.dueDate.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                todayStatus
             }
 
             VStack(alignment: .leading, spacing: 4) {
                 Text("Recite \(work.reciteTitle)")
                     .font(.title3.bold())
-                Text("New this week: \(work.partLabel)")
+                Text("New this week: \(work.partLabel) · Due \(week.dueDate.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -45,48 +43,28 @@ struct MemoryWorkCard: View {
                 Text(failure).font(.footnote).foregroundStyle(.secondary)
             }
 
-            if !work.isScripture || esv.hasKey {
-                AudioControl(source: work.audioSource, title: work.reciteTitle, showsRepeat: true)
+            Button {
+                practising = todayMode
+            } label: {
+                Text(store.practisedMemoryToday ? "Practise again" : "Practise")
+                    .frame(maxWidth: .infinity)
             }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
 
-            HStack(spacing: 8) {
-                Image(systemName: store.practisedMemoryToday ? "checkmark.circle.fill" : "circle.dashed")
-                    .foregroundStyle(store.practisedMemoryToday ? Color.green : Color.secondary)
-                Text(store.practisedMemoryToday ? "Practised today" : "Today: \(todayMode.title)")
-                    .font(.subheadline.weight(.medium))
-                Spacer()
-                if let best = store.bestMemoryScore(week: week.week) {
-                    Text("Best test \(best)%")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-
-            HStack {
-                Button {
-                    practising = todayMode
-                } label: {
-                    Label(store.practisedMemoryToday ? "Practise again" : "Practise", systemImage: "play.fill")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-
-                if work.isScripture, let url = BibleLink.url(for: work.reciteTitle) {
-                    Link(destination: url) {
-                        Image(systemName: "book")
-                            .font(.title3)
-                            .frame(width: 44, height: 44)
+            if store.memoryStreak > 1 || store.bestMemoryScore(week: week.week) != nil {
+                HStack {
+                    if store.memoryStreak > 1 {
+                        Label("\(store.memoryStreak)-day memory streak", systemImage: "flame.fill")
+                            .foregroundStyle(.orange)
                     }
-                    .buttonStyle(.bordered)
-                    .accessibilityLabel("Open \(work.reciteTitle) in the Bible app")
+                    Spacer()
+                    if let best = store.bestMemoryScore(week: week.week) {
+                        Text("Best test \(best)%")
+                            .foregroundStyle(.secondary)
+                    }
                 }
-            }
-
-            if store.memoryStreak > 1 {
-                Label("\(store.memoryStreak)-day memory streak", systemImage: "flame.fill")
-                    .font(.caption)
-                    .foregroundStyle(.orange)
+                .font(.caption)
             }
         }
         .card()
@@ -94,6 +72,17 @@ struct MemoryWorkCard: View {
         .sheet(item: $practising) { mode in
             MemoryPracticeView(week: week, mode: mode)
         }
+    }
+}
+
+/// Today's step, or a tick once today's practice is done. Sits top right on the card.
+private extension MemoryWorkCard {
+    var todayStatus: some View {
+        let done = store.practisedMemoryToday
+        return Label(done ? "Practised today" : "Today: \(todayMode.title)",
+                     systemImage: done ? "checkmark.circle.fill" : "circle.dashed")
+            .font(.caption.weight(.medium))
+            .foregroundStyle(done ? Color.green : Color.secondary)
     }
 }
 

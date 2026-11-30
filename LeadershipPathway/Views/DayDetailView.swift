@@ -65,12 +65,14 @@ struct DayDetailView: View {
                 }
             }
 
-            Section {
-                let complete = store.isComplete(day)
-                Button(complete ? "Mark day as unread" : "Mark day complete") {
-                    withAnimation(.snappy) { store.setDay(day, complete: !complete) }
+            if store.completedPassageCount(day) > 0 {
+                Section {
+                    Button("Mark day as unread", role: .destructive) {
+                        withAnimation(.snappy) { store.setDay(day, complete: false) }
+                    }
+                } footer: {
+                    Text("Passages are checked off from their reading screen, once read or heard to the end.")
                 }
-                .foregroundStyle(complete ? Color.red : Color.accentColor)
             }
 
             if let courseWeek = Course.bundled.currentWeek() {
