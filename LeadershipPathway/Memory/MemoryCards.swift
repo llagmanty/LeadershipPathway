@@ -142,7 +142,7 @@ private extension PracticeMode {
     }
 }
 
-/// The course week: Knowing God chapter, meeting night, and any break notice.
+/// The course week: Knowing God chapter as a tile, meeting night, and any break notice.
 struct CourseWeekCard: View {
     @EnvironmentObject private var store: ProgressStore
     let week: CourseWeek
@@ -151,37 +151,25 @@ struct CourseWeekCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Course week \(week.week) of \(course.weeks.count)")
-                    .font(.headline)
+                VStack(alignment: .leading) {
+                    Text("COURSE WEEK \(week.week) OF \(course.weeks.count)")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Text("Knowing God")
+                        .font(.title2.bold())
+                }
                 Spacer()
-                Text("Due \(week.dueDate.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))")
+                Text("Due \(week.dueDate.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
 
             if let chapter = week.knowingGod {
-                Button {
+                KnowingGodTile(chapter: chapter, read: store.isKnowingGodRead(week: week.week)) {
                     withAnimation(.snappy) { store.toggleKnowingGod(week: week.week) }
-                } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: store.isKnowingGodRead(week: week.week) ? "checkmark.circle.fill" : "circle")
-                            .font(.title2)
-                            .foregroundStyle(store.isKnowingGodRead(week: week.week) ? Color.brown : Color.secondary)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(chapter)
-                                .font(.body.weight(.medium))
-                                .foregroundStyle(Color.primary)
-                            Label("Knowing God · J. I. Packer", systemImage: "books.vertical.fill")
-                                .font(.caption)
-                                .foregroundStyle(.brown)
-                        }
-                        Spacer()
-                    }
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
             } else {
-                Label("Knowing God: catch-up and reflection week", systemImage: "books.vertical")
+                Label("Catch-up and reflection week", systemImage: "books.vertical")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -200,6 +188,72 @@ struct CourseWeekCard: View {
             }
         }
         .card()
+    }
+}
+
+/// This week's Knowing God chapter as a large tile, matching the reading tiles. The book is read
+/// outside the app, so tapping the tile ticks the chapter off (and tapping again unticks it).
+struct KnowingGodTile: View {
+    let chapter: String
+    let read: Bool
+    let action: () -> Void
+
+    private let tint = Color.brown
+
+    /// "Ch. 5. God Incarnate" → ("5", "God Incarnate"). Anything else is shown as it is.
+    private var parts: (number: String?, title: String) {
+        guard chapter.hasPrefix("Ch. ") else { return (nil, chapter) }
+        let rest = chapter.dropFirst(4)
+        guard let dot = rest.firstIndex(of: "."), !rest[..<dot].isEmpty,
+              rest[..<dot].allSatisfy(\.isNumber) else { return (nil, chapter) }
+        let title = rest[rest.index(after: dot)...].trimmingCharacters(in: .whitespaces)
+        return title.isEmpty ? (nil, chapter) : (String(rest[..<dot]), title)
+    }
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Image(systemName: "books.vertical.fill")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(read ? Color.white : tint)
+                    .frame(width: 48, height: 48)
+                    .background(read ? tint : tint.opacity(0.18),
+                                in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(parts.title)
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(read ? Color.secondary : Color.primary)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
+                    Text([parts.number.map { "Chapter \($0)" }, "J. I. Packer", read ? "Read" : nil]
+                            .compactMap { $0 }.joined(separator: " · "))
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(tint)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 8)
+
+                Image(systemName: read ? "checkmark.circle.fill" : "circle")
+                    .font(.title2)
+                    .foregroundStyle(read ? AnyShapeStyle(tint) : AnyShapeStyle(HierarchicalShapeStyle.tertiary))
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(.tertiarySystemGroupedBackground),
+                        in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(tint.opacity(read ? 0 : 0.35), lineWidth: 1)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .sensoryFeedback(.success, trigger: read) { _, new in new }
+        .accessibilityLabel("\(chapter), Knowing God by J. I. Packer")
+        .accessibilityValue(read ? "Read" : "Not read")
+        .accessibilityHint(read ? "Marks the chapter as unread" : "Marks the chapter as read")
     }
 }
 

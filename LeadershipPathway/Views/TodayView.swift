@@ -20,9 +20,6 @@ struct TodayView: View {
                     } else {
                         finishedCard
                     }
-                    if let week = store.nextDay.flatMap({ store.plan.week($0.week) }) {
-                        weekCard(week)
-                    }
                     if let courseWeek = Course.bundled.currentWeek() {
                         CourseWeekCard(week: courseWeek, course: .bundled)
                     }
@@ -126,33 +123,6 @@ struct TodayView: View {
         .frame(maxWidth: .infinity)
         .card()
     }
-
-    private func weekCard(_ week: ReadingWeek) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("Week \(week.number)")
-                    .font(.headline)
-                Spacer()
-                Text("\(store.completedDayCount(week))/\(week.days.count) days")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            Text(week.summary)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            HStack(spacing: 6) {
-                ForEach(week.days) { day in
-                    NavigationLink {
-                        DayDetailView(day: day)
-                    } label: {
-                        DayChip(day: day)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        }
-        .card()
-    }
 }
 
 /// A reading on Today, shown as a large tile. Tapping it opens the passage; it's checked off
@@ -213,34 +183,6 @@ struct PassageTile: View {
         .accessibilityLabel("\(passage.displayName), \(passage.category.title)")
         .accessibilityValue(isComplete ? "Read" : "Not read")
         .accessibilityHint("Opens the passage")
-    }
-}
-
-struct DayChip: View {
-    @EnvironmentObject private var store: ProgressStore
-    let day: ReadingDay
-
-    var body: some View {
-        let complete = store.isComplete(day)
-        let isNext = store.nextDay?.id == day.id
-        VStack(spacing: 4) {
-            Text("Day")
-                .font(.caption2)
-            Text("\(day.number)")
-                .font(.headline)
-        }
-        .frame(maxWidth: .infinity, minHeight: 52)
-        .foregroundStyle(complete ? Color.white : Color.primary)
-        .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(complete ? Color.accentColor : Color(.tertiarySystemFill))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(Color.accentColor, lineWidth: isNext ? 2 : 0)
-        )
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Day \(day.number), \(complete ? "complete" : "not complete")")
     }
 }
 
