@@ -26,6 +26,7 @@ struct ContentView: View {
                 .tabItem { Label("Settings", systemImage: "gearshape.fill") }
                 .tag(Tab.settings)
         }
+        .tint(M3.primary)
         .task {
             #if DEBUG && !targetEnvironment(simulator)
             await group.seedSchemaIfNeeded()

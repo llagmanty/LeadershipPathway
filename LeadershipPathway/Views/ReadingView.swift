@@ -41,7 +41,7 @@ struct ReadingView: View {
                     if esv.hasKey {
                         AudioControl(source: .esv(reference: reference), title: reference)
                             .padding(12)
-                            .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .background(M3.surfaceContainerHigh, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
 
                     if let text = esv.reading(for: reference) {
@@ -51,7 +51,7 @@ struct ReadingView: View {
                             .textSelection(.enabled)
                         Text("ESV · " + ESVService.copyrightNotice)
                             .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(M3.onSurfaceVariant)
                             .padding(.top, 8)
                         endMarker
                     } else if esv.loading.contains(reference) {
@@ -63,7 +63,7 @@ struct ReadingView: View {
                             Label(esv.hasKey ? (esv.failures[reference] ?? "The passage isn't available.")
                                              : "The ESV text isn't set up in this build.",
                                   systemImage: "exclamationmark.triangle")
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(M3.onSurfaceVariant)
                             Button("Try again") { Task { await esv.loadReading(reference) } }
                             if let url = bibleURL {
                                 Button {
@@ -109,13 +109,14 @@ struct ReadingView: View {
                     Label(buttonTitle, systemImage: buttonSymbol)
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(isComplete ? .secondary : passage.category.color)
+                .buttonStyle(isComplete
+                             ? M3FilledButtonStyle(container: M3.secondaryContainer, content: M3.onSecondaryContainer)
+                             : .m3Filled(passage.category.role))
                 .controlSize(.large)
                 .disabled(!isComplete && !canMarkRead)
                 .sensoryFeedback(.success, trigger: canMarkRead) { old, new in !old && new && !isComplete }
                 .padding()
-                .background(.bar)
+                .background(M3.surfaceContainer)
             }
             .task { await esv.loadReading(reference) }
         }
@@ -178,7 +179,7 @@ struct ReadingView: View {
             result += AttributedString(String(remainder[..<open]))
             var number = AttributedString(String(remainder[remainder.index(after: open)..<close]))
             number.font = .system(.caption2, design: .default).weight(.semibold)
-            number.foregroundColor = .secondary
+            number.foregroundColor = M3.onSurfaceVariant
             number.baselineOffset = 5
             result += number
             remainder = remainder[remainder.index(after: close)...]

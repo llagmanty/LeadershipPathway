@@ -14,7 +14,7 @@ struct StatsView: View {
                 }
                 .padding()
             }
-            .background(Color(.systemGroupedBackground))
+            .background(M3.surface)
             .navigationTitle("Progress")
         }
     }
@@ -29,7 +29,7 @@ struct StatsView: View {
                         .monospacedDigit()
                     Text("of the pathway")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(M3.onSurfaceVariant)
                 }
             }
             .frame(width: 160, height: 160)
@@ -61,7 +61,7 @@ struct StatsView: View {
                         Spacer()
                         Text(fraction, format: .percent.precision(.fractionLength(0)))
                             .monospacedDigit()
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(M3.onSurfaceVariant)
                     }
                     .font(.subheadline)
                     ProgressView(value: fraction)
@@ -78,17 +78,17 @@ struct StatsView: View {
                 .font(.headline)
             Text("Each row is a week; each square is a day.")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(M3.onSurfaceVariant)
             let columns = [GridItem(.fixed(28), alignment: .leading)] + Array(repeating: GridItem(.flexible(), spacing: 4), count: 5)
             LazyVGrid(columns: columns, spacing: 4) {
                 ForEach(store.plan.weeks) { week in
                     Text("\(week.number)")
                         .font(.caption2)
                         .monospacedDigit()
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(M3.onSurfaceVariant)
                     ForEach(week.days) { day in
                         RoundedRectangle(cornerRadius: 3, style: .continuous)
-                            .fill(Color.accentColor.opacity(0.15 + 0.85 * store.dayFraction(day)))
+                            .fill(heatColor(store.dayFraction(day)))
                             .frame(height: 14)
                             .accessibilityLabel("\(day.title), \(store.isComplete(day) ? "complete" : "not complete")")
                     }
@@ -99,6 +99,14 @@ struct StatsView: View {
     }
 }
 
+/// Heatmap tones from the scheme: an empty day sits on the highest surface container, a started
+/// day on the primary container, and a finished day on primary.
+private func heatColor(_ fraction: Double) -> Color {
+    if fraction >= 1 { return M3.primary }
+    if fraction > 0 { return M3.primaryContainer }
+    return M3.surfaceContainerHighest
+}
+
 struct StatTile: View {
     let value: String
     let label: String
@@ -107,7 +115,7 @@ struct StatTile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Image(systemName: symbol)
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(M3.primary)
             Text(value)
                 .font(.title2.bold())
                 .monospacedDigit()
@@ -115,7 +123,7 @@ struct StatTile: View {
                 .lineLimit(1)
             Text(label)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(M3.onSurfaceVariant)
         }
         .card()
     }

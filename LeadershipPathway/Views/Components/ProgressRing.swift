@@ -3,12 +3,14 @@ import SwiftUI
 struct ProgressRing: View {
     let fraction: Double
     var lineWidth: CGFloat = 12
-    var tint: Color = .accentColor
+    var tint: Color = M3.primary
+    /// M3 progress indicators run on a secondary-container track.
+    var track: Color = M3.secondaryContainer
 
     var body: some View {
         ZStack {
             Circle()
-                .stroke(tint.opacity(0.18), lineWidth: lineWidth)
+                .stroke(track, lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: max(0, min(fraction, 1)))
                 .stroke(tint, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))

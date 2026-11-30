@@ -33,20 +33,20 @@ struct GroupView: View {
             VStack(spacing: 20) {
                 Image(systemName: "person.3.sequence.fill")
                     .font(.system(size: 56))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(M3.primary)
                     .padding(.top, 32)
                 Text("Read together")
                     .font(.title2.bold())
                 Text("Start a group for the men you're reading with. Everyone sees who has read today and how far each man has got, and you can share reflections for your meetings.")
                     .multilineTextAlignment(.center)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(M3.onSurfaceVariant)
                 Button {
                     creating = true
                 } label: {
                     Label("Start a group", systemImage: "plus")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.m3Filled)
                 .controlSize(.large)
 
                 VStack(alignment: .leading, spacing: 8) {
@@ -54,20 +54,20 @@ struct GroupView: View {
                         .font(.headline)
                     Text("Open the invite link your group leader sent you. It brings you straight into the group.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(M3.onSurfaceVariant)
                 }
                 .card()
 
                 if let message = group.errorMessage {
                     Text(message)
                         .font(.footnote)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(M3.error)
                         .multilineTextAlignment(.center)
                 }
             }
             .padding()
         }
-        .background(Color(.systemGroupedBackground))
+        .background(M3.surface)
     }
 
     // MARK: - In a group
@@ -78,32 +78,36 @@ struct GroupView: View {
 
     private var groupList: some View {
         List {
-            if let message = group.errorMessage {
-                Section {
-                    Label(message, systemImage: "exclamationmark.triangle.fill")
-                        .font(.subheadline)
-                        .foregroundStyle(.orange)
-                }
-            }
-
-            ForEach(group.nudgesForMe) { nudge in
-                Section {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Label("\(nudge.fromName) sent you a nudge", systemImage: "hand.wave.fill")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Color.accentColor)
-                        Text(nudge.message)
-                        Button("Dismiss") { Task { await group.dismiss(nudge) } }
+            Group {
+                if let message = group.errorMessage {
+                    Section {
+                        Label(message, systemImage: "exclamationmark.triangle.fill")
                             .font(.subheadline)
+                            .foregroundStyle(M3.streak.color)
                     }
                 }
-            }
 
-            promptSection
-            membersSection
-            reflectionsSection
-            aboutSection
+                ForEach(group.nudgesForMe) { nudge in
+                    Section {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Label("\(nudge.fromName) sent you a nudge", systemImage: "hand.wave.fill")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(M3.primary)
+                            Text(nudge.message)
+                            Button("Dismiss") { Task { await group.dismiss(nudge) } }
+                                .font(.subheadline)
+                        }
+                    }
+                }
+
+                promptSection
+                membersSection
+                reflectionsSection
+                aboutSection
+            }
+            .m3Rows()
         }
+        .m3ListBackground()
         .refreshable { await group.refresh() }
         .overlay {
             if group.isRefreshing && group.group == nil { ProgressView() }
@@ -138,7 +142,7 @@ struct GroupView: View {
                     .font(.body)
             } else {
                 Text(group.isLeader ? "Add a question for this week's meeting." : "No question for this week yet.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(M3.onSurfaceVariant)
             }
             if group.isLeader {
                 Button(group.prompts[currentWeek] == nil ? "Add question" : "Edit question") { editingPrompt = true }
@@ -158,7 +162,7 @@ struct GroupView: View {
                     .swipeActions(edge: .trailing) {
                         if group.isLeader, member.id != group.myID {
                             Button { nudging = member } label: { Label("Nudge", systemImage: "hand.wave.fill") }
-                                .tint(.orange)
+                                .tint(M3.streak.color)
                         }
                     }
                     .contextMenu {
@@ -182,14 +186,14 @@ struct GroupView: View {
         Section {
             if group.reflections.isEmpty {
                 Text("When a man shares a reflection from a reading day, it shows up here.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(M3.onSurfaceVariant)
             }
             ForEach(group.reflections.prefix(30)) { reflection in
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         Text(reflection.authorName).font(.subheadline.weight(.semibold))
                         Spacer()
-                        Text(dayTitle(reflection.dayKey)).font(.caption).foregroundStyle(.secondary)
+                        Text(dayTitle(reflection.dayKey)).font(.caption).foregroundStyle(M3.onSurfaceVariant)
                     }
                     Text(reflection.text)
                         .font(.subheadline)
@@ -234,10 +238,10 @@ struct MemberRow: View {
     var body: some View {
         HStack(spacing: 12) {
             ZStack {
-                Circle().fill(readToday ? Color.green.opacity(0.18) : Color(.tertiarySystemFill))
+                Circle().fill(readToday ? M3.success.color.opacity(0.18) : M3.surfaceContainerHighest)
                 Image(systemName: readToday ? "checkmark" : "book.closed")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(readToday ? Color.green : Color.secondary)
+                    .foregroundStyle(readToday ? M3.success.color : M3.onSurfaceVariant)
             }
             .frame(width: 36, height: 36)
 
@@ -245,13 +249,13 @@ struct MemberRow: View {
                 HStack(spacing: 6) {
                     Text(member.name).font(.body.weight(.semibold))
                     if isMe { Text("You").font(.caption2.weight(.semibold)).padding(.horizontal, 6).padding(.vertical, 2)
-                        .background(Color(.tertiarySystemFill), in: Capsule()) }
-                    if isLeader { Image(systemName: "star.fill").font(.caption).foregroundStyle(.yellow)
+                        .background(M3.surfaceContainerHighest, in: Capsule()) }
+                    if isLeader { Image(systemName: "star.fill").font(.caption).foregroundStyle(M3.tertiary)
                         .accessibilityLabel("Leader") }
                 }
                 Text(lastReadText)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(M3.onSurfaceVariant)
                 ScheduleBadge(status: status)
                     .font(.caption)
             }
@@ -262,7 +266,7 @@ struct MemberRow: View {
                 if member.currentStreak > 0 {
                     Label("\(member.currentStreak)", systemImage: "flame.fill")
                         .font(.caption)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(M3.streak.color)
                 }
             }
         }
@@ -292,21 +296,25 @@ struct CreateGroupSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Group") {
-                    TextField("Group name, e.g. Leadership Group", text: $name)
+                Group {
+                    Section("Group") {
+                        TextField("Group name, e.g. Leadership Group", text: $name)
+                    }
+                    Section {
+                        TextField("Your name", text: $yourName)
+                            .textContentType(.givenName)
+                    } header: {
+                        Text("You")
+                    } footer: {
+                        Text("This is how the other men will see you. You'll be the group leader.")
+                    }
+                    if let error {
+                        Section { Text(error).foregroundStyle(M3.error) }
+                    }
                 }
-                Section {
-                    TextField("Your name", text: $yourName)
-                        .textContentType(.givenName)
-                } header: {
-                    Text("You")
-                } footer: {
-                    Text("This is how the other men will see you. You'll be the group leader.")
-                }
-                if let error {
-                    Section { Text(error).foregroundStyle(.red) }
-                }
+                .m3Rows()
             }
+            .m3ListBackground()
             .navigationTitle("Start a group")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -352,13 +360,17 @@ struct NameSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    TextField("Your name", text: $name)
-                        .textContentType(.givenName)
-                } footer: {
-                    Text("This is how the other men in \(group.group?.name ?? "the group") will see you.")
+                Group {
+                    Section {
+                        TextField("Your name", text: $name)
+                            .textContentType(.givenName)
+                    } footer: {
+                        Text("This is how the other men in \(group.group?.name ?? "the group") will see you.")
+                    }
                 }
+                .m3Rows()
             }
+            .m3ListBackground()
             .navigationTitle("You're in")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -382,13 +394,17 @@ struct PromptEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    TextField("What should the men think about before you meet?", text: $text, axis: .vertical)
-                        .lineLimit(4...10)
-                } footer: {
-                    if let summary = store.plan.week(week)?.summary { Text("This week: \(summary)") }
+                Group {
+                    Section {
+                        TextField("What should the men think about before you meet?", text: $text, axis: .vertical)
+                            .lineLimit(4...10)
+                    } footer: {
+                        if let summary = store.plan.week(week)?.summary { Text("This week: \(summary)") }
+                    }
                 }
+                .m3Rows()
             }
+            .m3ListBackground()
             .navigationTitle("Week \(week) question")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -416,13 +432,17 @@ struct NudgeSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    TextField("Message", text: $message, axis: .vertical)
-                        .lineLimit(3...8)
-                } footer: {
-                    Text("\(member.name) gets this as a notification the next time his phone checks in with the group.")
+                Group {
+                    Section {
+                        TextField("Message", text: $message, axis: .vertical)
+                            .lineLimit(3...8)
+                    } footer: {
+                        Text("\(member.name) gets this as a notification the next time his phone checks in with the group.")
+                    }
                 }
+                .m3Rows()
             }
+            .m3ListBackground()
             .navigationTitle("Nudge \(member.name)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -12,11 +12,15 @@ struct PlanView: View {
         NavigationStack {
             ScrollViewReader { proxy in
                 List(visibleWeeks) { week in
-                    NavigationLink(value: week) {
-                        WeekRow(week: week)
+                    Group {
+                        NavigationLink(value: week) {
+                            WeekRow(week: week)
+                        }
+                        .id(week.number)
                     }
-                    .id(week.number)
+                    .m3Rows()
                 }
+                .m3ListBackground()
                 .navigationTitle("Reading Plan")
                 .navigationDestination(for: ReadingWeek.self) { week in
                     WeekDetailView(week: week)
@@ -54,7 +58,7 @@ struct WeekRow: View {
                 if complete {
                     Image(systemName: "checkmark")
                         .font(.caption.bold())
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(M3.primary)
                 } else {
                     Text("\(week.number)")
                         .font(.caption.bold())
@@ -72,13 +76,13 @@ struct WeekRow: View {
                             .font(.caption2.bold())
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
-                            .background(Color.accentColor.opacity(0.15), in: Capsule())
-                            .foregroundStyle(Color.accentColor)
+                            .background(M3.secondaryContainer, in: Capsule())
+                            .foregroundStyle(M3.onSecondaryContainer)
                     }
                 }
                 Text(week.summary)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(M3.onSurfaceVariant)
                     .lineLimit(2)
             }
         }
@@ -92,35 +96,39 @@ struct WeekDetailView: View {
 
     var body: some View {
         List {
-            Section("Weekly assignment") {
-                Text(week.summary)
-                ProgressView(value: store.weekFraction(week)) {
-                    Text("\(store.completedDayCount(week)) of \(week.days.count) days complete")
-                        .font(.subheadline)
-                }
-            }
-
-            Section("Days") {
-                ForEach(week.days) { day in
-                    NavigationLink {
-                        DayDetailView(day: day)
-                    } label: {
-                        DayRow(day: day)
+            Group {
+                Section("Weekly assignment") {
+                    Text(week.summary)
+                    ProgressView(value: store.weekFraction(week)) {
+                        Text("\(store.completedDayCount(week)) of \(week.days.count) days complete")
+                            .font(.subheadline)
                     }
-                    .swipeActions(edge: .leading) {
-                        // Days are only marked read from their passages; a swipe can only undo.
-                        if store.completedPassageCount(day) > 0 {
-                            Button {
-                                store.setDay(day, complete: false)
-                            } label: {
-                                Label("Unread", systemImage: "arrow.uturn.backward")
+                }
+
+                Section("Days") {
+                    ForEach(week.days) { day in
+                        NavigationLink {
+                            DayDetailView(day: day)
+                        } label: {
+                            DayRow(day: day)
+                        }
+                        .swipeActions(edge: .leading) {
+                            // Days are only marked read from their passages; a swipe can only undo.
+                            if store.completedPassageCount(day) > 0 {
+                                Button {
+                                    store.setDay(day, complete: false)
+                                } label: {
+                                    Label("Unread", systemImage: "arrow.uturn.backward")
+                                }
+                                .tint(M3.outline)
                             }
-                            .tint(.gray)
                         }
                     }
                 }
             }
+            .m3Rows()
         }
+        .m3ListBackground()
         .navigationTitle("Week \(week.number)")
         .toolbar {
             if store.weekFraction(week) > 0 {
@@ -144,17 +152,17 @@ struct DayRow: View {
         HStack(spacing: 12) {
             Image(systemName: complete ? "checkmark.circle.fill" : done > 0 ? "circle.lefthalf.filled" : "circle")
                 .font(.title3)
-                .foregroundStyle(complete || done > 0 ? Color.accentColor : Color.secondary)
+                .foregroundStyle(complete || done > 0 ? M3.primary : M3.onSurfaceVariant)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Day \(day.number)")
                     .font(.headline)
                 Text(day.reading)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(M3.onSurfaceVariant)
                 if !store.note(for: day).isEmpty {
                     Label("Has notes", systemImage: "note.text")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(M3.onSurfaceVariant)
                 }
             }
         }

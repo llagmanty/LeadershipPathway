@@ -29,13 +29,13 @@ struct AudioControl: View {
             HStack(spacing: 12) {
                 Button(action: toggle) {
                     ZStack {
-                        Circle().fill(Color.accentColor.opacity(0.14))
+                        Circle().fill(M3.primaryContainer)
                         if isCurrent && audio.isLoading {
                             ProgressView()
                         } else {
                             Image(systemName: isPlaying ? "pause.fill" : "play.fill")
                                 .font(.title3)
-                                .foregroundStyle(Color.accentColor)
+                                .foregroundStyle(M3.onPrimaryContainer)
                         }
                     }
                     .frame(width: 44, height: 44)
@@ -48,7 +48,7 @@ struct AudioControl: View {
                         .font(.subheadline.weight(.semibold))
                     Text(subtitle)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(M3.onSurfaceVariant)
                 }
 
                 Spacer()
@@ -59,9 +59,9 @@ struct AudioControl: View {
                     } label: {
                         Image(systemName: "repeat")
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(audio.repeats ? Color.white : Color.accentColor)
+                            .foregroundStyle(audio.repeats ? M3.onPrimary : M3.onSecondaryContainer)
                             .frame(width: 32, height: 32)
-                            .background(audio.repeats ? Color.accentColor : Color.accentColor.opacity(0.12), in: Circle())
+                            .background(audio.repeats ? M3.primary : M3.secondaryContainer, in: Circle())
                     }
                     .buttonStyle(.borderless)
                     .accessibilityLabel(audio.repeats ? "Repeat on" : "Repeat off")
@@ -84,7 +84,7 @@ struct AudioControl: View {
                         .font(.caption.weight(.semibold).monospacedDigit())
                         .padding(.horizontal, 8)
                         .padding(.vertical, 5)
-                        .background(Color(.tertiarySystemFill), in: Capsule())
+                        .background(M3.surfaceContainerHighest, in: Capsule())
                 }
                 .accessibilityLabel("Playback speed")
             }
@@ -98,12 +98,12 @@ struct AudioControl: View {
                            in: 0...max(audio.duration, 1))
                     Text(Self.time(audio.duration - audio.elapsed))
                         .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(M3.onSurfaceVariant)
                 }
             }
 
             if isCurrent, let error = audio.errorMessage {
-                Text(error).font(.caption).foregroundStyle(.red)
+                Text(error).font(.caption).foregroundStyle(M3.error)
             }
         }
     }

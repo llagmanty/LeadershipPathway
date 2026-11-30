@@ -17,21 +17,21 @@ struct MemoryWorkCard: View {
                 VStack(alignment: .leading) {
                     Text("MEMORY WORK")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(M3.onSurfaceVariant)
                     Text(work.reciteTitle)
                         .font(.title2.bold())
                 }
                 Spacer()
                 Text("Due \(week.dueDate.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(M3.onSurfaceVariant)
             }
 
             if let newText = MemoryContent.newText(work, esv: esv) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("New this week: \(work.partLabel)")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(Color.memoryWork)
+                        .foregroundStyle(M3.memory.color)
                     Text("“\(newText)”")
                         .font(.system(.body, design: .serif))
                         .italic()
@@ -39,11 +39,11 @@ struct MemoryWorkCard: View {
                     if work.isScripture {
                         Text("\(work.newReference ?? "") (ESV)")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(M3.onSurfaceVariant)
                     }
                 }
             } else if let failure = MemoryContent.failure(work, esv: esv) {
-                Text(failure).font(.footnote).foregroundStyle(.secondary)
+                Text(failure).font(.footnote).foregroundStyle(M3.onSurfaceVariant)
             }
 
             PracticeTile(mode: todayMode, done: store.practisedMemoryToday) {
@@ -54,12 +54,12 @@ struct MemoryWorkCard: View {
                 HStack {
                     if store.memoryStreak > 1 {
                         Label("\(store.memoryStreak)-day memory streak", systemImage: "flame.fill")
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(M3.streak.color)
                     }
                     Spacer()
                     if let best = store.bestMemoryScore(week: week.week) {
                         Text("Best test \(best)%")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(M3.onSurfaceVariant)
                     }
                 }
                 .font(.caption)
@@ -79,54 +79,19 @@ struct PracticeTile: View {
     let done: Bool
     let action: () -> Void
 
-    private let tint = Color.memoryWork
-
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 14) {
-                Image(systemName: "brain.head.profile")
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(done ? Color.white : tint)
-                    .frame(width: 48, height: 48)
-                    .background(done ? tint : tint.opacity(0.18),
-                                in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(done ? "Practised today" : "Today: \(mode.title)")
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(done ? Color.secondary : Color.primary)
-                    Text(done ? "Tap to practise again" : mode.tileHint)
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(tint)
-                        .lineLimit(1)
-                }
-
-                Spacer(minLength: 8)
-
-                Image(systemName: done ? "checkmark.circle.fill" : "chevron.right")
-                    .font(done ? .title2 : .body.weight(.semibold))
-                    .foregroundStyle(done ? AnyShapeStyle(tint) : AnyShapeStyle(HierarchicalShapeStyle.tertiary))
-            }
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.tertiarySystemGroupedBackground),
-                        in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(tint.opacity(done ? 0 : 0.35), lineWidth: 1)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            M3TileLabel(symbol: "brain.head.profile",
+                        role: M3.memory,
+                        title: done ? "Practised today" : "Today: \(mode.title)",
+                        subtitle: done ? "Tap to practise again" : mode.tileHint,
+                        done: done)
         }
         .buttonStyle(.plain)
         .sensoryFeedback(.success, trigger: done) { _, new in new }
         .accessibilityLabel(done ? "Memory practice done today" : "Today's memory practice: \(mode.title)")
         .accessibilityHint("Opens memory practice")
     }
-}
-
-extension Color {
-    /// Memory work's colour on Today, alongside indigo, teal and orange for the reading tracks.
-    static let memoryWork = Color.blue
 }
 
 private extension PracticeMode {
@@ -154,14 +119,14 @@ struct CourseWeekCard: View {
                 VStack(alignment: .leading) {
                     Text("COURSE WEEK \(week.week) OF \(course.weeks.count)")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(M3.onSurfaceVariant)
                     Text("Knowing God")
                         .font(.title2.bold())
                 }
                 Spacer()
                 Text("Due \(week.dueDate.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(M3.onSurfaceVariant)
             }
 
             if let chapter = week.knowingGod {
@@ -171,20 +136,20 @@ struct CourseWeekCard: View {
             } else {
                 Label("Catch-up and reflection week", systemImage: "books.vertical")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(M3.onSurfaceVariant)
             }
 
             if let meeting = week.meetingDate {
                 Label("Group meeting \(meeting.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())), \(course.meetingTime.replacingOccurrences(of: "Thursday, ", with: ""))",
                       systemImage: "person.3.fill")
                     .font(.subheadline)
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(M3.primary)
             }
 
             if let note = week.note {
                 Label(note, systemImage: "gift.fill")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(M3.onSurfaceVariant)
             }
         }
         .card()
@@ -198,8 +163,6 @@ struct KnowingGodTile: View {
     let read: Bool
     let action: () -> Void
 
-    private let tint = Color.brown
-
     /// "Ch. 5. God Incarnate" → ("5", "God Incarnate"). Anything else is shown as it is.
     private var parts: (number: String?, title: String) {
         guard chapter.hasPrefix("Ch. ") else { return (nil, chapter) }
@@ -212,42 +175,13 @@ struct KnowingGodTile: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 14) {
-                Image(systemName: "books.vertical.fill")
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(read ? Color.white : tint)
-                    .frame(width: 48, height: 48)
-                    .background(read ? tint : tint.opacity(0.18),
-                                in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(parts.title)
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(read ? Color.secondary : Color.primary)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.8)
-                    Text([parts.number.map { "Chapter \($0)" }, "J. I. Packer", read ? "Read" : nil]
-                            .compactMap { $0 }.joined(separator: " · "))
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(tint)
-                        .lineLimit(1)
-                }
-
-                Spacer(minLength: 8)
-
-                Image(systemName: read ? "checkmark.circle.fill" : "circle")
-                    .font(.title2)
-                    .foregroundStyle(read ? AnyShapeStyle(tint) : AnyShapeStyle(HierarchicalShapeStyle.tertiary))
-            }
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.tertiarySystemGroupedBackground),
-                        in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(tint.opacity(read ? 0 : 0.35), lineWidth: 1)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            M3TileLabel(symbol: "books.vertical.fill",
+                        role: M3.knowingGod,
+                        title: parts.title,
+                        subtitle: [parts.number.map { "Chapter \($0)" }, "J. I. Packer", read ? "Read" : nil]
+                            .compactMap { $0 }.joined(separator: " · "),
+                        done: read,
+                        trailing: .checkbox)
         }
         .buttonStyle(.plain)
         .sensoryFeedback(.success, trigger: read) { _, new in new }
@@ -272,7 +206,7 @@ struct MemoryWorkSection: View {
                 if let newText = MemoryContent.newText(week.memory, esv: esv) {
                     Text("New: “\(newText)”")
                         .font(.system(.subheadline, design: .serif))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(M3.onSurfaceVariant)
                 }
             }
             if !week.memory.isScripture || esv.hasKey {

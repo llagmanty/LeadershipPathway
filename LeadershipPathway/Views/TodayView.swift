@@ -26,7 +26,7 @@ struct TodayView: View {
                 }
                 .padding()
             }
-            .background(Color(.systemGroupedBackground))
+            .background(M3.surface)
             .navigationTitle("Today")
         }
     }
@@ -41,13 +41,13 @@ struct TodayView: View {
         VStack(alignment: .leading, spacing: 8) {
             Label("WEEK \(prompt.week) DISCUSSION", systemImage: "bubble.left.and.bubble.right.fill")
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(M3.primary)
             Text(prompt.text)
                 .font(.body)
             if let name = group.group?.leaderName, !name.isEmpty {
                 Text("From \(name)")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(M3.onSurfaceVariant)
             }
         }
         .card()
@@ -68,10 +68,10 @@ struct TodayView: View {
                     .font(.headline)
                 Text("\(store.completedDays) of \(store.totalDays) days read")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(M3.onSurfaceVariant)
                 Label("\(store.currentStreak)-day streak", systemImage: "flame.fill")
                     .font(.subheadline)
-                    .foregroundStyle(store.currentStreak > 0 ? Color.orange : Color.secondary)
+                    .foregroundStyle(store.currentStreak > 0 ? M3.streak.color : M3.onSurfaceVariant)
                 ScheduleBadge(status: store.scheduleStatus)
             }
         }
@@ -84,7 +84,7 @@ struct TodayView: View {
                 VStack(alignment: .leading) {
                     Text("UP NEXT")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(M3.onSurfaceVariant)
                     Text(day.title)
                         .font(.title2.bold())
                 }
@@ -113,12 +113,12 @@ struct TodayView: View {
         VStack(spacing: 12) {
             Image(systemName: "rosette")
                 .font(.system(size: 56))
-                .foregroundStyle(.yellow)
+                .foregroundStyle(M3.tertiary)
             Text("Pathway complete!")
                 .font(.title2.bold())
             Text("You've finished all \(store.plan.weeks.count) weeks of the plan.")
                 .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(M3.onSurfaceVariant)
         }
         .frame(maxWidth: .infinity)
         .card()
@@ -140,40 +140,11 @@ struct PassageTile: View {
         Button {
             reading = true
         } label: {
-            HStack(spacing: 14) {
-                Image(systemName: passage.category.symbol)
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(isComplete ? Color.white : passage.category.color)
-                    .frame(width: 48, height: 48)
-                    .background(isComplete ? passage.category.color : passage.category.color.opacity(0.18),
-                                in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(passage.displayName)
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(isComplete ? Color.secondary : Color.primary)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.8)
-                    Text(isComplete ? "\(passage.category.title) · Read" : passage.category.title)
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(passage.category.color)
-                }
-
-                Spacer(minLength: 8)
-
-                Image(systemName: isComplete ? "checkmark.circle.fill" : "chevron.right")
-                    .font(isComplete ? .title2 : .body.weight(.semibold))
-                    .foregroundStyle(isComplete ? AnyShapeStyle(passage.category.color) : AnyShapeStyle(HierarchicalShapeStyle.tertiary))
-            }
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.tertiarySystemGroupedBackground),
-                        in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(passage.category.color.opacity(isComplete ? 0 : 0.35), lineWidth: 1)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            M3TileLabel(symbol: passage.category.symbol,
+                        role: passage.category.role,
+                        title: passage.displayName,
+                        subtitle: isComplete ? "\(passage.category.title) · Read" : passage.category.title,
+                        done: isComplete)
         }
         .buttonStyle(.plain)
         .sheet(isPresented: $reading) {
@@ -196,15 +167,15 @@ struct ScheduleBadge: View {
         case .onTrack:
             Label("On track", systemImage: "checkmark.seal.fill")
                 .font(.subheadline)
-                .foregroundStyle(.green)
+                .foregroundStyle(M3.success.color)
         case .ahead(let days):
             Label("\(days) day\(days == 1 ? "" : "s") ahead", systemImage: "hare.fill")
                 .font(.subheadline)
-                .foregroundStyle(.green)
+                .foregroundStyle(M3.success.color)
         case .behind(let days):
             Label("\(days) day\(days == 1 ? "" : "s") behind", systemImage: "tortoise.fill")
                 .font(.subheadline)
-                .foregroundStyle(.red)
+                .foregroundStyle(M3.error)
         }
     }
 }

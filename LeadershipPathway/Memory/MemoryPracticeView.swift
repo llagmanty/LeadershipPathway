@@ -57,12 +57,12 @@ struct MemoryPracticeView: View {
 
                     Text(mode.instruction)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(M3.onSurfaceVariant)
 
                     if mode != .test, !work.isScripture || esv.hasKey {
                         AudioControl(source: work.audioSource, title: work.reciteTitle, showsRepeat: true)
                             .padding(12)
-                            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .background(M3.surfaceContainerLow, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
 
                     if let text = memoryText {
@@ -78,7 +78,7 @@ struct MemoryPracticeView: View {
                 }
                 .padding()
             }
-            .background(Color(.systemGroupedBackground))
+            .background(M3.surface)
             .navigationTitle(work.reciteTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -109,25 +109,25 @@ struct MemoryPracticeView: View {
             if stepFinished, countsToday || store.practisedMemoryToday {
                 Label("Today's practice is done", systemImage: "checkmark.circle.fill")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.green)
+                    .foregroundStyle(M3.success.color)
                 Button {
                     dismiss()
                 } label: {
                     Text("Done").frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.m3Filled)
                 .controlSize(.large)
             } else if stepFinished {
                 Label("Step finished. Today's step is \(todayMode.title), or any harder one.",
                       systemImage: "info.circle")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(M3.onSurfaceVariant)
             } else {
                 switch mode {
                 case .read:
                     Label("Listen to the whole passage to finish this step", systemImage: "headphones")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(M3.onSurfaceVariant)
                 default:
                     let total = wordsToCheck.count
                     let done = wordsToCheck.intersection(revealed).count
@@ -142,7 +142,7 @@ struct MemoryPracticeView: View {
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.bar)
+        .background(M3.surfaceContainer)
     }
 
     // MARK: - Reading steps
@@ -160,7 +160,7 @@ struct MemoryPracticeView: View {
                 }()
                 Text(shown)
                     .font(.system(.title3, design: .serif))
-                    .foregroundStyle(isNew ? Color.accentColor : Color.primary)
+                    .foregroundStyle(isNew ? M3.memory.color : M3.onSurface)
                     .fontWeight(isNew && mode == .read ? .semibold : .regular)
                     .onTapGesture { withAnimation(.snappy) { _ = revealed.insert(index) } }
                     .accessibilityLabel(word)
@@ -168,7 +168,7 @@ struct MemoryPracticeView: View {
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(M3.surfaceContainerLow, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     // MARK: - Test
@@ -181,24 +181,24 @@ struct MemoryPracticeView: View {
                 HStack {
                     Text("\(score)%")
                         .font(.largeTitle.bold())
-                        .foregroundStyle(score >= 90 ? .green : score >= 70 ? .orange : .red)
+                        .foregroundStyle(score >= 90 ? M3.success.color : score >= 70 ? M3.streak.color : M3.error)
                     VStack(alignment: .leading) {
                         Text(score >= 95 ? "Word perfect, or close to it." : score >= 70 ? "Nearly there." : "Keep practising.")
                             .font(.headline)
                         Text("\(matched.count) of \(text.words.count) words in order")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(M3.onSurfaceVariant)
                     }
                 }
                 Text("Words you missed are in red.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(M3.onSurfaceVariant)
                 FlowLayout {
                     ForEach(text.words.indices, id: \.self) { index in
                         Text(text.words[index])
                             .font(.system(.body, design: .serif))
-                            .foregroundStyle(matched.contains(index) ? Color.primary : Color.red)
-                            .underline(!matched.contains(index), color: .red)
+                            .foregroundStyle(matched.contains(index) ? M3.onSurface : M3.error)
+                            .underline(!matched.contains(index), color: M3.error)
                     }
                 }
                 HStack {
@@ -206,14 +206,14 @@ struct MemoryPracticeView: View {
                         attempt = ""
                         result = nil
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.m3Tonal)
                     Spacer()
                     Button("Done") { dismiss() }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.m3Filled)
                 }
             }
             .padding()
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(M3.surfaceContainerLow, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         } else {
             VStack(alignment: .leading, spacing: 12) {
                 TextField("Type \(work.reciteTitle) from memory…", text: $attempt, axis: .vertical)
@@ -222,10 +222,10 @@ struct MemoryPracticeView: View {
                     .focused($typing)
                     .textInputAutocapitalization(.sentences)
                     .padding(12)
-                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(M3.surfaceContainerLow, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 Text("Punctuation and capitals don't count. Dictation works too: tap the microphone on the keyboard and recite it.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(M3.onSurfaceVariant)
                 Button {
                     typing = false
                     let matched = text.matchedIndices(in: attempt)
@@ -237,7 +237,7 @@ struct MemoryPracticeView: View {
                     Label("Check", systemImage: "checkmark.circle")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.m3Filled)
                 .controlSize(.large)
                 .disabled(attempt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
@@ -258,7 +258,7 @@ struct MemoryPracticeView: View {
                 }
                 Text("ESV · " + ESVService.copyrightNotice)
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(M3.onSurfaceVariant)
             }
         }
     }
@@ -271,7 +271,7 @@ struct MemoryPracticeView: View {
             } else {
                 Label(MemoryContent.failure(work, esv: esv) ?? "The verse text isn't available.",
                       systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(M3.onSurfaceVariant)
                 if let url = BibleLink.url(for: work.reciteTitle) {
                     Link(destination: url) {
                         Label("Read \(work.reciteTitle) in the Bible app (ESV)", systemImage: "book")

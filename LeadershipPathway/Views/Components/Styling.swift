@@ -2,11 +2,7 @@ import SwiftUI
 
 extension PassageCategory {
     var color: Color {
-        switch self {
-        case .newTestament: .indigo
-        case .psalms: .teal
-        case .proverbs: .orange
-        }
+        role.color
     }
 }
 
@@ -27,7 +23,7 @@ struct CardBackground: ViewModifier {
         content
             .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(M3.surfaceContainerLow, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
 

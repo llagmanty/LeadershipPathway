@@ -18,12 +18,12 @@ struct PassageRow: View {
             HStack(spacing: 12) {
                 Image(systemName: isComplete ? "checkmark.circle.fill" : "circle")
                     .font(.title2)
-                    .foregroundStyle(isComplete ? passage.category.color : Color.secondary)
+                    .foregroundStyle(isComplete ? passage.category.color : M3.onSurfaceVariant)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(passage.displayName)
                         .font(.body.weight(.medium))
-                        .strikethrough(isComplete, color: .secondary)
-                        .foregroundStyle(isComplete ? Color.secondary : Color.primary)
+                        .strikethrough(isComplete, color: M3.onSurfaceVariant)
+                        .foregroundStyle(isComplete ? M3.onSurfaceVariant : M3.onSurface)
                     Label(passage.category.title, systemImage: passage.category.symbol)
                         .font(.caption)
                         .foregroundStyle(passage.category.color)
@@ -31,7 +31,7 @@ struct PassageRow: View {
                 Spacer()
                 Image(systemName: "chevron.right")
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(M3.outline)
             }
             .contentShape(Rectangle())
         }

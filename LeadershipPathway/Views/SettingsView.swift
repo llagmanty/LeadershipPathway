@@ -24,59 +24,63 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    if let week = Course.bundled.currentWeek() {
-                        LabeledContent("This week", value: "Week \(week.week), due \(week.dueDate.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))")
+                Group {
+                    Section {
+                        if let week = Course.bundled.currentWeek() {
+                            LabeledContent("This week", value: "Week \(week.week), due \(week.dueDate.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))")
+                        }
+                        ScheduleBadge(status: store.scheduleStatus)
+                    } header: {
+                        Text("Schedule")
+                    } footer: {
+                        Text("Each week's readings are due on its Wednesday, following the \(Course.bundled.church) Leadership Group plan. Weeks with a Christmas break are already allowed for.")
                     }
-                    ScheduleBadge(status: store.scheduleStatus)
-                } header: {
-                    Text("Schedule")
-                } footer: {
-                    Text("Each week's readings are due on its Wednesday, following the \(Course.bundled.church) Leadership Group plan. Weeks with a Christmas break are already allowed for.")
-                }
 
-                Section {
-                    Toggle("Daily reminder", isOn: $reminderEnabled)
-                    if reminderEnabled {
-                        DatePicker("Time", selection: reminderDate, displayedComponents: .hourAndMinute)
+                    Section {
+                        Toggle("Daily reminder", isOn: $reminderEnabled)
+                        if reminderEnabled {
+                            DatePicker("Time", selection: reminderDate, displayedComponents: .hourAndMinute)
+                        }
+                    } header: {
+                        Text("Reminders")
+                    } footer: {
+                        if notificationsDenied {
+                            Text("Notifications are turned off for this app. Enable them in the Settings app to receive reminders.")
+                                .foregroundStyle(M3.error)
+                        }
                     }
-                } header: {
-                    Text("Reminders")
-                } footer: {
-                    if notificationsDenied {
-                        Text("Notifications are turned off for this app. Enable them in the Settings app to receive reminders.")
-                            .foregroundStyle(.red)
-                    }
-                }
 
-                Section {
-                    Button("Reset all progress", role: .destructive) {
-                        confirmingReset = true
+                    Section {
+                        Button("Reset all progress", role: .destructive) {
+                            confirmingReset = true
+                        }
+                    } footer: {
+                        Text("Clears every checked passage, note and memory score.")
                     }
-                } footer: {
-                    Text("Clears every checked passage, note and memory score.")
-                }
 
-                Section {
-                    LabeledContent("Course", value: Course.bundled.church)
-                    if let first = Course.bundled.weeks.first, let last = Course.bundled.weeks.last {
-                        LabeledContent("Dates", value: "\(first.dueDate.formatted(date: .abbreviated, time: .omitted)) – \(last.dueDate.formatted(date: .abbreviated, time: .omitted))")
+                    Section {
+                        LabeledContent("Course", value: Course.bundled.church)
+                        if let first = Course.bundled.weeks.first, let last = Course.bundled.weeks.last {
+                            LabeledContent("Dates", value: "\(first.dueDate.formatted(date: .abbreviated, time: .omitted)) – \(last.dueDate.formatted(date: .abbreviated, time: .omitted))")
+                        }
+                        LabeledContent("Meetings", value: Course.bundled.meetingTime)
+                        LabeledContent("ESV verse text", value: ESVService.shared.hasKey ? "Connected" : "No API key")
+                    } header: {
+                        Text("Reading & memory plan")
+                    } footer: {
+                        Text("Bible links open the ESV in the Bible app. " + ESVService.copyrightNotice)
                     }
-                    LabeledContent("Meetings", value: Course.bundled.meetingTime)
-                    LabeledContent("ESV verse text", value: ESVService.shared.hasKey ? "Connected" : "No API key")
-                } header: {
-                    Text("Reading & memory plan")
-                } footer: {
-                    Text("Bible links open the ESV in the Bible app. " + ESVService.copyrightNotice)
-                }
 
-                Section("About") {
-                    LabeledContent("Plan", value: store.plan.subtitle)
-                    LabeledContent("Weeks", value: "\(store.plan.weeks.count)")
-                    LabeledContent("Reading days", value: "\(store.totalDays)")
-                    LabeledContent("Passages", value: "\(store.plan.totalPassages)")
+                    Section("About") {
+                        LabeledContent("Plan", value: store.plan.subtitle)
+                        LabeledContent("Weeks", value: "\(store.plan.weeks.count)")
+                        LabeledContent("Reading days", value: "\(store.totalDays)")
+                        LabeledContent("Passages", value: "\(store.plan.totalPassages)")
+                    }
                 }
+                .m3Rows()
             }
+            .m3ListBackground()
             .navigationTitle("Settings")
             .confirmationDialog("Reset all progress?", isPresented: $confirmingReset, titleVisibility: .visible) {
                 Button("Reset", role: .destructive) { store.resetProgress() }
