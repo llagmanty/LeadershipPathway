@@ -14,43 +14,41 @@ struct MemoryWorkCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Label("MEMORY WORK", systemImage: "brain.head.profile")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Color.accentColor)
+                VStack(alignment: .leading) {
+                    Text("MEMORY WORK")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Text(work.reciteTitle)
+                        .font(.title2.bold())
+                }
                 Spacer()
-                todayStatus
-            }
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Recite \(work.reciteTitle)")
-                    .font(.title3.bold())
-                Text("New this week: \(work.partLabel) · Due \(week.dueDate.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))")
+                Text("Due \(week.dueDate.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
 
             if let newText = MemoryContent.newText(work, esv: esv) {
-                Text("“\(newText)”")
-                    .font(.system(.body, design: .serif))
-                    .italic()
-                    .fixedSize(horizontal: false, vertical: true)
-                if work.isScripture {
-                    Text("\(work.newReference ?? "") (ESV)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("New this week: \(work.partLabel)")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color.memoryWork)
+                    Text("“\(newText)”")
+                        .font(.system(.body, design: .serif))
+                        .italic()
+                        .fixedSize(horizontal: false, vertical: true)
+                    if work.isScripture {
+                        Text("\(work.newReference ?? "") (ESV)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
             } else if let failure = MemoryContent.failure(work, esv: esv) {
                 Text(failure).font(.footnote).foregroundStyle(.secondary)
             }
 
-            Button {
+            PracticeTile(mode: todayMode, done: store.practisedMemoryToday) {
                 practising = todayMode
-            } label: {
-                Text(store.practisedMemoryToday ? "Practise again" : "Practise")
-                    .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
 
             if store.memoryStreak > 1 || store.bestMemoryScore(week: week.week) != nil {
                 HStack {
@@ -75,14 +73,72 @@ struct MemoryWorkCard: View {
     }
 }
 
-/// Today's step, or a tick once today's practice is done. Sits top right on the card.
-private extension MemoryWorkCard {
-    var todayStatus: some View {
-        let done = store.practisedMemoryToday
-        return Label(done ? "Practised today" : "Today: \(todayMode.title)",
-                     systemImage: done ? "checkmark.circle.fill" : "circle.dashed")
-            .font(.caption.weight(.medium))
-            .foregroundStyle(done ? Color.green : Color.secondary)
+/// Today's memory practice as a large tile, matching the reading tiles on Today.
+struct PracticeTile: View {
+    let mode: PracticeMode
+    let done: Bool
+    let action: () -> Void
+
+    private let tint = Color.memoryWork
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Image(systemName: "brain.head.profile")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(done ? Color.white : tint)
+                    .frame(width: 48, height: 48)
+                    .background(done ? tint : tint.opacity(0.18),
+                                in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(done ? "Practised today" : "Today: \(mode.title)")
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(done ? Color.secondary : Color.primary)
+                    Text(done ? "Tap to practise again" : mode.tileHint)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(tint)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 8)
+
+                Image(systemName: done ? "checkmark.circle.fill" : "chevron.right")
+                    .font(done ? .title2 : .body.weight(.semibold))
+                    .foregroundStyle(done ? AnyShapeStyle(tint) : AnyShapeStyle(HierarchicalShapeStyle.tertiary))
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(.tertiarySystemGroupedBackground),
+                        in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(tint.opacity(done ? 0 : 0.35), lineWidth: 1)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .sensoryFeedback(.success, trigger: done) { _, new in new }
+        .accessibilityLabel(done ? "Memory practice done today" : "Today's memory practice: \(mode.title)")
+        .accessibilityHint("Opens memory practice")
+    }
+}
+
+extension Color {
+    /// Memory work's colour on Today, alongside indigo, teal and orange for the reading tracks.
+    static let memoryWork = Color.blue
+}
+
+private extension PracticeMode {
+    /// A short line under the step name on the Today tile.
+    var tileHint: String {
+        switch self {
+        case .read: "Listen and read along"
+        case .firstLetters: "Say it from first letters"
+        case .gaps: "Fill in the gaps"
+        case .mostlyHidden: "Recite from memory"
+        case .test: "Type it from memory"
+        }
     }
 }
 
