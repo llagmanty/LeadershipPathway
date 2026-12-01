@@ -90,6 +90,7 @@ struct DayDetailView: View {
             .m3Rows()
         }
         .m3ListBackground()
+        .readableWidth()
         .navigationTitle(day.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

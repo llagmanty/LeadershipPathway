@@ -69,6 +69,7 @@ struct GroupView: View {
         }
         .background(M3.surface)
         .tabBarEdgeBlur()
+        .readableWidth(560)
     }
 
     // MARK: - In a group
@@ -109,6 +110,7 @@ struct GroupView: View {
             .m3Rows()
         }
         .m3ListBackground()
+        .readableWidth()
         .refreshable { await group.refresh() }
         .overlay {
             if group.isRefreshing && group.group == nil { ProgressView() }

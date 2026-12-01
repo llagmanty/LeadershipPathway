@@ -3,31 +3,68 @@ import SwiftUI
 struct TodayView: View {
     @EnvironmentObject private var store: ProgressStore
     @EnvironmentObject private var group: GroupStore
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 28) {
-                    if let courseWeek = Course.bundled.currentWeek() {
-                        MemoryWorkCard(week: courseWeek)
-                    }
-                    if let prompt = currentPrompt {
-                        promptCard(prompt)
-                    }
-                    if let day = store.nextDay {
-                        nextReadingCard(day)
+                Group {
+                    if sizeClass == .regular {
+                        // Wide screens: memory work beside the day's readings, in reading order
+                        // (leading column first), each column a comfortable width.
+                        HStack(alignment: .top, spacing: 32) {
+                            VStack(spacing: 28) {
+                                memorySection
+                                promptSection
+                            }
+                            .frame(maxWidth: .infinity)
+                            VStack(spacing: 28) {
+                                readingSection
+                                courseSection
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
                     } else {
-                        finishedCard
-                    }
-                    if let courseWeek = Course.bundled.currentWeek() {
-                        CourseWeekCard(week: courseWeek, course: .bundled)
+                        VStack(spacing: 28) {
+                            memorySection
+                            promptSection
+                            readingSection
+                            courseSection
+                        }
                     }
                 }
                 .padding()
             }
             .background(M3.surface)
             .tabBarEdgeBlur()
+            .readableWidth(LayoutWidth.wide)
             .toolbar(.hidden, for: .navigationBar)
+        }
+    }
+
+    @ViewBuilder private var memorySection: some View {
+        if let courseWeek = Course.bundled.currentWeek() {
+            MemoryWorkCard(week: courseWeek)
+        }
+    }
+
+    @ViewBuilder private var promptSection: some View {
+        if let prompt = currentPrompt {
+            promptCard(prompt)
+        }
+    }
+
+    @ViewBuilder private var readingSection: some View {
+        if let day = store.nextDay {
+            nextReadingCard(day)
+        } else {
+            finishedCard
+        }
+    }
+
+    @ViewBuilder private var courseSection: some View {
+        if let courseWeek = Course.bundled.currentWeek() {
+            CourseWeekCard(week: courseWeek, course: .bundled)
         }
     }
 

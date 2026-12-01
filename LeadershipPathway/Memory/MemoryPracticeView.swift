@@ -84,10 +84,14 @@ struct MemoryPracticeView: View {
                 .padding()
             }
             .background(M3.surface)
+            .readableWidth()
             .navigationTitle(work.reciteTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") { dismiss() }
+                        .keyboardShortcut(.cancelAction)
+                }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
                     Button("Hide keyboard") { typing = false }
@@ -105,6 +109,7 @@ struct MemoryPracticeView: View {
                 if finished, countsToday { store.markMemoryPractised(week: week.week) }
             }
         }
+        .pageSheetSizing()
     }
 
     // MARK: - Progress through the step

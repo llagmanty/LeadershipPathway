@@ -1,17 +1,26 @@
 import SwiftUI
 
+/// The 34-week plan. On iPad (regular width) it's a split view: the weeks on the leading side and
+/// the selected week beside them, as Apple recommends for browsing a list and its details. On
+/// iPhone the split view collapses into the same push navigation as before.
 struct PlanView: View {
     @EnvironmentObject private var store: ProgressStore
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var hideCompleted = false
+    @State private var selectedWeek: ReadingWeek?
 
     private var visibleWeeks: [ReadingWeek] {
         hideCompleted ? store.plan.weeks.filter { !store.isComplete($0) } : store.plan.weeks
     }
 
+    private var currentWeek: ReadingWeek? {
+        store.nextDay.flatMap { next in store.plan.weeks.first { $0.number == next.week } }
+    }
+
     var body: some View {
-        NavigationStack {
+        NavigationSplitView {
             ScrollViewReader { proxy in
-                List {
+                List(selection: $selectedWeek) {
                     Section {
                         PathwaySummaryCard()
                             // The ring's 12-point stroke draws half outside its frame; 6 points keeps it uncut.
@@ -24,26 +33,23 @@ struct PlanView: View {
                                 WeekRow(week: week)
                             }
                             .id(week.number)
+                            .listRowBackground(rowBackground(for: week))
                         }
                     }
-                    .m3Rows()
                 }
                 .listSectionSpacing(16)
                 .m3ListBackground()
                 // No title: the bar keeps only the Current and filter buttons.
                 .navigationTitle("")
                 .navigationBarTitleDisplayMode(.inline)
-                .navigationDestination(for: ReadingWeek.self) { week in
-                    WeekDetailView(week: week)
-                }
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
                         Button("Current") {
-                            if let week = store.nextDay?.week {
-                                withAnimation { proxy.scrollTo(week, anchor: .top) }
-                            }
+                            guard let week = currentWeek else { return }
+                            withAnimation { proxy.scrollTo(week.number, anchor: .top) }
+                            if sizeClass == .regular { selectedWeek = week }
                         }
-                        .disabled(store.nextDay == nil)
+                        .disabled(currentWeek == nil)
                     }
                     ToolbarItem(placement: .topBarTrailing) {
                         Toggle(isOn: $hideCompleted) {
@@ -52,6 +58,36 @@ struct PlanView: View {
                         .toggleStyle(.button)
                     }
                 }
+            }
+            .navigationSplitViewColumnWidth(min: 320, ideal: 380, max: 440)
+        } detail: {
+            NavigationStack {
+                if let selectedWeek {
+                    WeekDetailView(week: selectedWeek)
+                } else {
+                    ContentUnavailableView("Choose a week", systemImage: "list.bullet.rectangle",
+                                           description: Text("Its days and readings appear here."))
+                }
+            }
+            // A different week starts its own navigation, rather than keeping a day from the last one open.
+            .id(selectedWeek?.number)
+        }
+        .navigationSplitViewStyle(.balanced)
+        .onAppear {
+            // Side by side, open on the current week instead of an empty detail.
+            if sizeClass == .regular, selectedWeek == nil { selectedWeek = currentWeek }
+        }
+    }
+
+    /// Rows sit on the surface; in the split view the selected week takes the secondary container.
+    private func rowBackground(for week: ReadingWeek) -> some View {
+        Group {
+            if sizeClass == .regular, selectedWeek == week {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(M3.secondaryContainer)
+                    .padding(.horizontal, 4)
+            } else {
+                Color.clear
             }
         }
     }
@@ -140,6 +176,7 @@ struct WeekDetailView: View {
             .m3Rows()
         }
         .m3ListBackground()
+        .readableWidth()
         .navigationTitle("Week \(week.number)")
         .toolbar {
             if store.weekFraction(week) > 0 {

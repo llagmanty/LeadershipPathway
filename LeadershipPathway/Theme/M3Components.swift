@@ -161,6 +161,9 @@ struct M3TileLabel: View {
         .background(done ? scheme.surfaceContainerHigh : scheme.surfaceContainer,
                     in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        // With a trackpad or mouse on iPad, the pointer highlights the whole tile.
+        .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .hoverEffect(.highlight)
     }
 
     @ViewBuilder
@@ -193,11 +196,30 @@ extension View {
 
     /// Content scrolling under the Liquid Glass tab bar fades into a soft blur, Apple's scroll edge
     /// effect. iOS 27 defaults to the hard style; the soft one gives the blurred depth instead.
-    /// Earlier systems keep their standard behaviour.
+    /// Both edges, because on iPad the tab bar sits at the top. Earlier systems keep their
+    /// standard behaviour.
     @ViewBuilder
     func tabBarEdgeBlur() -> some View {
         if #available(iOS 26.0, *) {
-            scrollEdgeEffectStyle(.soft, for: .bottom)
+            scrollEdgeEffectStyle(.soft, for: .vertical)
+        } else {
+            self
+        }
+    }
+
+    /// Keeps content at a comfortable width on wide screens (iPad, large windows) by widening the
+    /// horizontal safe area, so backgrounds and scroll edges still reach the window edges. Narrow
+    /// screens, including every iPhone, are unchanged.
+    func readableWidth(_ maxWidth: CGFloat = LayoutWidth.readable) -> some View {
+        modifier(ReadableWidth(maxWidth: maxWidth))
+    }
+
+    /// Reading and practice sheets open page-sized on iPad (iPadOS 18 and later), the size Apple
+    /// recommends for long-form content. iPhone sheets are unchanged.
+    @ViewBuilder
+    func pageSheetSizing() -> some View {
+        if #available(iOS 18.0, *) {
+            presentationSizing(.page)
         } else {
             self
         }
@@ -221,5 +243,25 @@ extension View {
     /// Rows sit directly on the surface, with no card background.
     func m3Rows() -> some View {
         listRowBackground(Color.clear)
+    }
+}
+
+// MARK: - Large screens
+
+enum LayoutWidth {
+    /// Text and forms: about Apple's readable content width at the default text size.
+    static let readable: CGFloat = 680
+    /// Multi-column pages (Today, Progress).
+    static let wide: CGFloat = 1080
+}
+
+private struct ReadableWidth: ViewModifier {
+    let maxWidth: CGFloat
+    @State private var width: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .safeAreaPadding(.horizontal, max(0, (width - maxWidth) / 2))
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 }

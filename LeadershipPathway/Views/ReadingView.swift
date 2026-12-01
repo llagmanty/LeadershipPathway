@@ -91,6 +91,7 @@ struct ReadingView: View {
                 .padding(.bottom, 80)
                 }
             }
+            .readableWidth()
             .onUserScroll { followPausedUntil = Date().addingTimeInterval(4) }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
                 viewportHeight = height
@@ -99,7 +100,10 @@ struct ReadingView: View {
             .navigationTitle(day.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") { dismiss() }
+                        .keyboardShortcut(.cancelAction)
+                }
                 if let url = bibleURL {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button {
@@ -129,6 +133,9 @@ struct ReadingView: View {
                 .controlSize(.large)
                 .disabled(!isComplete && !canMarkRead)
                 .sensoryFeedback(.success, trigger: canMarkRead) { old, new in !old && new && !isComplete }
+                .keyboardShortcut(.return, modifiers: .command)
+                // On a wide sheet the action stays a comfortable size, centred under the text.
+                .frame(maxWidth: 560)
                 .padding()
             }
             .task { await esv.loadReading(reference) }
@@ -138,6 +145,20 @@ struct ReadingView: View {
             .onChange(of: shouldFollow, initial: true) { _, start in
                 if start, let words = followText?.words { follow.prepare(reference: reference, words: words) }
             }
+            .background { playPauseShortcut }
+        }
+        .pageSheetSizing()
+    }
+
+    /// Space plays or pauses the reading from a hardware keyboard.
+    @ViewBuilder
+    private var playPauseShortcut: some View {
+        if esv.hasKey {
+            Button("Play or pause") { audio.toggleESV(reference: reference, title: reference) }
+                .keyboardShortcut(.space, modifiers: [])
+                .opacity(0)
+                .frame(width: 0, height: 0)
+                .accessibilityHidden(true)
         }
     }
 

@@ -2,20 +2,41 @@ import SwiftUI
 
 struct StatsView: View {
     @EnvironmentObject private var store: ProgressStore
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 28) {
-                    overview
-                    statsGrid
-                    trackProgress
-                    heatmap
+                Group {
+                    if sizeClass == .regular {
+                        // Wide screens: related pieces side by side instead of one long column.
+                        VStack(spacing: 28) {
+                            HStack(alignment: .center, spacing: 28) {
+                                overview
+                                    .frame(maxWidth: 360)
+                                statsGrid
+                            }
+                            HStack(alignment: .top, spacing: 28) {
+                                trackProgress
+                                    .frame(maxWidth: .infinity)
+                                heatmap
+                                    .frame(maxWidth: .infinity)
+                            }
+                        }
+                    } else {
+                        VStack(spacing: 28) {
+                            overview
+                            statsGrid
+                            trackProgress
+                            heatmap
+                        }
+                    }
                 }
                 .padding()
             }
             .background(M3.surface)
             .tabBarEdgeBlur()
+            .readableWidth(LayoutWidth.wide)
             .toolbar(.hidden, for: .navigationBar)
         }
     }
