@@ -40,6 +40,7 @@ struct InlineStudyHeader<Actions: View>: View {
             Text(title)
                 .font(.headline)
                 .lineLimit(1)
+                .studyHeaderGlass()
             Spacer()
             Group {
                 actions
@@ -49,8 +50,7 @@ struct InlineStudyHeader<Actions: View>: View {
                 .accessibilityLabel("Open in a larger view")
                 .help("Open in a larger view")
             }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.circle)
+            .studyHeaderButtonStyle()
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 10)
@@ -59,4 +59,48 @@ struct InlineStudyHeader<Actions: View>: View {
 
 extension StudyItem: Identifiable {
     var id: Self { self }
+}
+
+extension View {
+    /// Floats a study's header over its content in Today's detail pane. On iOS 26 and later it's a
+    /// safe-area bar, so the study scrolls under the header and the status bar into the soft
+    /// scroll edge blur, as under the tab bar. Earlier systems stack the header above the content.
+    @ViewBuilder
+    func floatingStudyHeader<Header: View>(@ViewBuilder _ header: () -> Header) -> some View {
+        let header = header()
+        if #available(iOS 26.0, *) {
+            safeAreaBar(edge: .top, spacing: 0) { header }
+        } else {
+            VStack(spacing: 0) {
+                header.background(.bar)
+                self
+            }
+        }
+    }
+}
+
+private extension View {
+    /// On iOS 26 and later the header's title and buttons sit on Liquid Glass, as in a navigation
+    /// bar, so they stay readable over the text scrolling beneath them.
+    @ViewBuilder
+    func studyHeaderGlass() -> some View {
+        if #available(iOS 26.0, *) {
+            padding(.horizontal, 14)
+                .frame(minHeight: 38)
+                .glassEffect(.regular, in: .capsule)
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
+    func studyHeaderButtonStyle() -> some View {
+        if #available(iOS 26.0, *) {
+            buttonStyle(.glass)
+                .buttonBorderShape(.circle)
+        } else {
+            buttonStyle(.bordered)
+                .buttonBorderShape(.circle)
+        }
+    }
 }

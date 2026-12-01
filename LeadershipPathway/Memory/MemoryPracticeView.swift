@@ -69,10 +69,10 @@ struct MemoryPracticeView: View {
             }
             .pageSheetSizing()
         case .inline(let expand):
-            VStack(spacing: 0) {
-                InlineStudyHeader(title: work.reciteTitle, expand: expand) {}
-                page
-            }
+            page
+                .floatingStudyHeader {
+                    InlineStudyHeader(title: work.reciteTitle, expand: expand) {}
+                }
         }
     }
 
@@ -118,6 +118,7 @@ struct MemoryPracticeView: View {
                 .padding()
             }
             .background(M3.surface)
+            .tabBarEdgeBlur()
             .readableWidth()
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) {

@@ -52,12 +52,12 @@ struct ReadingView: View {
             }
             .pageSheetSizing()
         case .inline(let expand):
-            VStack(spacing: 0) {
-                InlineStudyHeader(title: day.title, expand: expand) {
-                    if bibleURL != nil { bibleAppButton }
+            page
+                .floatingStudyHeader {
+                    InlineStudyHeader(title: day.title, expand: expand) {
+                        if bibleURL != nil { bibleAppButton }
+                    }
                 }
-                page
-            }
         }
     }
 
@@ -132,6 +132,7 @@ struct ReadingView: View {
                 }
             }
             .readableWidth()
+            .tabBarEdgeBlur()
             .onUserScroll { followPausedUntil = Date().addingTimeInterval(4) }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
                 viewportHeight = height
