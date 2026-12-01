@@ -29,7 +29,9 @@ struct PlanView: View {
                 }
                 .listSectionSpacing(16)
                 .m3ListBackground()
-                .navigationTitle("Reading Plan")
+                // No title: the bar keeps only the Current and filter buttons.
+                .navigationTitle("")
+                .navigationBarTitleDisplayMode(.inline)
                 .navigationDestination(for: ReadingWeek.self) { week in
                     WeekDetailView(week: week)
                 }
