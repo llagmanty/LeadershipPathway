@@ -8,6 +8,7 @@ struct SettingsView: View {
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.light
     @AppStorage(MemoryVersion.storageKey) private var memoryVersion = MemoryVersion.esv
     @AppStorage("reminderEnabled") private var reminderEnabled = false
+    @AppStorage(ProgressSync.enabledKey) private var iCloudSync = true
     @AppStorage("reminderTime") private var reminderTime = SettingsView.defaultReminderTime
     @State private var confirmingReset = false
     @State private var notificationsDenied = false
@@ -95,7 +96,16 @@ struct SettingsView: View {
                     }
 
                     Section {
-                        LabeledContent("iCloud sync", value: sync.statusText)
+                        Toggle(isOn: $iCloudSync) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("iCloud sync")
+                                if iCloudSync {
+                                    Text(sync.statusText)
+                                        .font(.footnote)
+                                        .foregroundStyle(M3.onSurfaceVariant)
+                                }
+                            }
+                        }
                     } header: {
                         Text("Your progress")
                     } footer: {
@@ -140,6 +150,7 @@ struct SettingsView: View {
                 Text("This clears your progress on every device signed in to your iCloud account, and can't be undone.")
             }
             .onChange(of: reminderEnabled) { _, _ in updateReminder() }
+            .onChange(of: iCloudSync) { _, _ in Task { await sync.sync() } }
             .onChange(of: reminderTime) { _, _ in updateReminder() }
             .onChange(of: store.nextDay?.id) { _, _ in
                 if reminderEnabled { updateReminder() }

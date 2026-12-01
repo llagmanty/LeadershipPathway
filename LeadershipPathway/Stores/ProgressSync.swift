@@ -15,6 +15,15 @@ final class ProgressSync: ObservableObject {
         case synced(Date)
         case noAccount
         case failed(String)
+        case off
+    }
+
+    /// The Settings switch. On by default; when off, progress stays on this device only and the
+    /// copy already in iCloud is left as it is.
+    static let enabledKey = "iCloudSyncEnabled"
+
+    var isEnabled: Bool {
+        UserDefaults.standard.object(forKey: Self.enabledKey) as? Bool ?? true
     }
 
     /// Posted when iCloud reports that another device changed something.
@@ -61,7 +70,7 @@ final class ProgressSync: ObservableObject {
 
     /// Syncs shortly after the last change here, so a burst of taps goes up as one save.
     func scheduleSync() {
-        guard store.snapshot != base else { return }
+        guard isEnabled, store.snapshot != base else { return }
         scheduled?.cancel()
         scheduled = Task { [weak self] in
             try? await Task.sleep(for: .seconds(2))
@@ -72,6 +81,10 @@ final class ProgressSync: ObservableObject {
 
     func sync() async {
         scheduled?.cancel()
+        guard isEnabled else {
+            status = .off
+            return
+        }
         if isSyncing {
             syncAgain = true
             return
@@ -180,8 +193,9 @@ final class ProgressSync: ObservableObject {
         case .idle: "Waiting to sync"
         case .syncing: "Syncing…"
         case .synced: "Up to date"
-        case .noAccount: "Off"
+        case .noAccount: "Not signed in to iCloud"
         case .failed: "Not synced"
+        case .off: "Off"
         }
     }
 
@@ -189,6 +203,7 @@ final class ProgressSync: ObservableObject {
         switch status {
         case .noAccount: "Sign in to iCloud in the Settings app to keep your progress on all your devices."
         case .failed(let message): message
+        case .off: "Your progress stays on this device only. Turn on iCloud sync to keep it when you change or add a device."
         default: nil
         }
     }
