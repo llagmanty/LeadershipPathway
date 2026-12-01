@@ -14,6 +14,12 @@ import Speech
 final class FollowAlong: ObservableObject {
     static let shared = FollowAlong()
 
+    /// The Settings switch. Off by default: nothing is analysed and no permission is asked for
+    /// until the reader turns it on.
+    static let enabledKey = "followAlongEnabled"
+
+    static var isEnabled: Bool { UserDefaults.standard.bool(forKey: enabledKey) }
+
     /// Reference → when each word on screen starts, in seconds, in reading order. Words the
     /// recognition hasn't reached yet are `.infinity`.
     @Published private(set) var starts: [String: [Double]] = [:]
@@ -41,7 +47,7 @@ final class FollowAlong: ObservableObject {
 
     /// Starts working out the timings for a passage, given its words as shown on screen.
     func prepare(reference: String, words: [String]) {
-        guard !words.isEmpty, tasks[reference] == nil, problems[reference] == nil else { return }
+        guard Self.isEnabled, !words.isEmpty, tasks[reference] == nil, problems[reference] == nil else { return }
         if let existing = starts[reference], existing.count == words.count, existing.last?.isFinite == true { return }
         if let cached = Self.loadCache(reference: reference, count: words.count) {
             starts[reference] = cached
@@ -61,7 +67,7 @@ final class FollowAlong: ObservableObject {
         }
         heard[reference] = []
         do {
-            guard await Self.authorize() else {
+            guard await Self.requestPermission() else {
                 problems[reference] = "To follow along, allow Speech Recognition for Leadership Pathway in the Settings app."
                 return
             }
@@ -101,7 +107,8 @@ final class FollowAlong: ObservableObject {
 
     // MARK: - Transcription
 
-    private static func authorize() async -> Bool {
+    /// Asks for speech recognition the first time; afterwards answers with the reader's choice.
+    static func requestPermission() async -> Bool {
         switch SFSpeechRecognizer.authorizationStatus() {
         case .authorized:
             return true

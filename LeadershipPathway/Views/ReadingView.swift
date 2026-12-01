@@ -6,6 +6,7 @@ struct ReadingView: View {
     @ObservedObject private var esv = ESVService.shared
     @ObservedObject private var audio = AudioPlayer.shared
     @ObservedObject private var follow = FollowAlong.shared
+    @AppStorage(FollowAlong.enabledKey) private var followAlongOn = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
 
@@ -141,10 +142,10 @@ struct ReadingView: View {
     }
 
     /// Follow along once this passage's audio is playing and the text is laid out.
-    private var shouldFollow: Bool { audio.currentID == reference && followText != nil }
+    private var shouldFollow: Bool { followAlongOn && audio.currentID == reference && followText != nil }
 
     private var followNote: String? {
-        guard audio.currentID == reference else { return nil }
+        guard followAlongOn, audio.currentID == reference else { return nil }
         if follow.preparing.contains(reference), follow.starts[reference]?.first?.isFinite != true {
             return "Getting the words ready to follow along…"
         }
@@ -155,7 +156,7 @@ struct ReadingView: View {
     /// kept in view.
     @ViewBuilder
     private func passageText(_ text: String, proxy: ScrollViewProxy) -> some View {
-        if let followText, followText.source == text {
+        if followAlongOn, let followText, followText.source == text {
             let following = audio.currentID == reference
             TimelineView(.animation(minimumInterval: 0.1, paused: !(following && audio.isPlaying))) { _ in
                 let word = following ? follow.wordIndex(reference: reference, at: audio.currentTime) : nil
