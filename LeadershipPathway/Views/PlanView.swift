@@ -14,7 +14,8 @@ struct PlanView: View {
                 List {
                     Section {
                         PathwaySummaryCard()
-                            .listRowInsets(EdgeInsets())
+                            // The ring's 12-point stroke draws half outside its frame; 6 points keeps it uncut.
+                            .listRowInsets(EdgeInsets(top: 0, leading: 6, bottom: 0, trailing: 0))
                             .listRowBackground(Color.clear)
                     }
                     Section {
