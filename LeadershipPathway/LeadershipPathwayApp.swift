@@ -7,12 +7,14 @@ struct LeadershipPathwayApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var store = ProgressStore(plan: .bundled, course: .bundled)
     @StateObject private var group = GroupStore.shared
+    @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.light
 
     var body: some Scene {
         WindowGroup {
             ContentView()
                 .environmentObject(store)
                 .environmentObject(group)
+                .preferredColorScheme(appearance.colorScheme)
         }
     }
 }

@@ -4,6 +4,7 @@ struct SettingsView: View {
     @EnvironmentObject private var store: ProgressStore
     @EnvironmentObject private var group: GroupStore
 
+    @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.light
     @AppStorage("reminderEnabled") private var reminderEnabled = false
     @AppStorage("reminderTime") private var reminderTime = SettingsView.defaultReminderTime
     @State private var confirmingReset = false
@@ -25,6 +26,22 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Group {
+                    Section {
+                        Picker("Appearance", selection: $appearance) {
+                            ForEach(AppAppearance.allCases) { option in
+                                Text(option.title).tag(option)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                    } header: {
+                        Text("Appearance")
+                    } footer: {
+                        Text(appearance == .system
+                             ? "Follows your iPhone's light or dark setting."
+                             : "Always \(appearance.title.lowercased()), whatever your iPhone is set to.")
+                    }
+
                     Section {
                         if let week = Course.bundled.currentWeek() {
                             LabeledContent("This week", value: "Week \(week.week), due \(week.dueDate.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))")
