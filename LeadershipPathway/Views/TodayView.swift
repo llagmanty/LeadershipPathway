@@ -116,7 +116,7 @@ struct PassageTile: View {
             reading = true
         } label: {
             M3TileLabel(symbol: passage.category.symbol,
-                        role: passage.category.role,
+                        scheme: passage.category.scheme,
                         title: passage.displayName,
                         subtitle: isComplete ? "\(passage.category.title) · Read" : passage.category.title,
                         done: isComplete)

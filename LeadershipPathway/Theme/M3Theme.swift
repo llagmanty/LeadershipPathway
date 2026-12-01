@@ -92,6 +92,93 @@ enum M3 {
         container: Color(light: 0xFFDAD2, dark: 0x8A1D00),
         onContainer: Color(light: 0x3C0700, dark: 0xFFDAD2)
     )
+
+    // MARK: Study card schemes (content-based dynamic colour)
+
+    /// New Testament readings: scheme from source #3e5cd8 (#5856D6 harmonised)
+    static let newTestamentScheme = M3Scheme(
+        primary: Color(light: 0x1F41BF, dark: 0xB9C3FF),
+        onPrimary: Color(light: 0xFFFFFF, dark: 0x002388),
+        primaryContainer: Color(light: 0x3E5CD8, dark: 0x3E5CD8),
+        onPrimaryContainer: Color(light: 0xE3E5FF, dark: 0xE3E5FF),
+        secondaryContainer: Color(light: 0xBDC6FD, dark: 0x3C4675),
+        onSecondaryContainer: Color(light: 0x485181, dark: 0xACB6EB),
+        surfaceContainerHighest: Color(light: 0xE2E1EC, dark: 0x33343C),
+        onSurface: Color(light: 0x1A1B23, dark: 0xE2E1EC),
+        onSurfaceVariant: Color(light: 0x444654, dark: 0xC4C5D6),
+        outlineVariant: Color(light: 0xC4C5D6, dark: 0x444654)
+    )
+
+    /// Psalms readings: scheme from source #44add6 (#30B0C7 harmonised)
+    static let psalmsScheme = M3Scheme(
+        primary: Color(light: 0x006684, dark: 0x6FD2FD),
+        onPrimary: Color(light: 0xFFFFFF, dark: 0x003546),
+        primaryContainer: Color(light: 0x44ADD6, dark: 0x44ADD6),
+        onPrimaryContainer: Color(light: 0x003D51, dark: 0x003D51),
+        secondaryContainer: Color(light: 0xC4E8FB, dark: 0x2B4D5D),
+        onSecondaryContainer: Color(light: 0x476979, dark: 0x9BBDCF),
+        surfaceContainerHighest: Color(light: 0xDFE3E6, dark: 0x313538),
+        onSurface: Color(light: 0x181C1F, dark: 0xDFE3E6),
+        onSurfaceVariant: Color(light: 0x3E484E, dark: 0xBEC8CF),
+        outlineVariant: Color(light: 0xBEC8CF, dark: 0x3E484E)
+    )
+
+    /// Proverbs readings: scheme from source #ff9352 (#FF9500 harmonised)
+    static let proverbsScheme = M3Scheme(
+        primary: Color(light: 0x9A4605, dark: 0xFFBB97),
+        onPrimary: Color(light: 0xFFFFFF, dark: 0x542200),
+        primaryContainer: Color(light: 0xFF9352, dark: 0xFF9352),
+        onPrimaryContainer: Color(light: 0x6F2F00, dark: 0x6F2F00),
+        secondaryContainer: Color(light: 0xFFC1A1, dark: 0x693F26),
+        onSecondaryContainer: Color(light: 0x7A4D33, dark: 0xE7AB8B),
+        surfaceContainerHighest: Color(light: 0xF1DFD7, dark: 0x3D322D),
+        onSurface: Color(light: 0x231A15, dark: 0xF1DFD7),
+        onSurfaceVariant: Color(light: 0x554339, dark: 0xDCC1B4),
+        outlineVariant: Color(light: 0xDCC1B4, dark: 0x554339)
+    )
+
+    /// Knowing God chapters: scheme from source #a88163 (#A2845E harmonised)
+    static let knowingGodScheme = M3Scheme(
+        primary: Color(light: 0x77553A, dark: 0xEBBE9C),
+        onPrimary: Color(light: 0xFFFFFF, dark: 0x452A12),
+        primaryContainer: Color(light: 0x926D50, dark: 0xB0896A),
+        onPrimaryContainer: Color(light: 0xFFFBFF, dark: 0x351C06),
+        secondaryContainer: Color(light: 0xF4DBCA, dark: 0x544337),
+        onSecondaryContainer: Color(light: 0x715F52, dark: 0xC8B1A1),
+        surfaceContainerHighest: Color(light: 0xE9E1DC, dark: 0x383431),
+        onSurface: Color(light: 0x1E1B18, dark: 0xE9E1DC),
+        onSurfaceVariant: Color(light: 0x50453D, dark: 0xD4C3B9),
+        outlineVariant: Color(light: 0xD4C3B9, dark: 0x50453D)
+    )
+
+    /// Memory work: scheme from source #955bf4 (#AF52DE harmonised)
+    static let memoryScheme = M3Scheme(
+        primary: Color(light: 0x7334D0, dark: 0xD5BBFF),
+        onPrimary: Color(light: 0xFFFFFF, dark: 0x41008B),
+        primaryContainer: Color(light: 0x8C52EB, dark: 0xA874FF),
+        onPrimaryContainer: Color(light: 0xFFFBFF, dark: 0x1B0040),
+        secondaryContainer: Color(light: 0xD0B4FE, dark: 0x523A7B),
+        onSecondaryContainer: Color(light: 0x5A4283, dark: 0xC4A8F2),
+        surfaceContainerHighest: Color(light: 0xE8E0ED, dark: 0x37333D),
+        onSurface: Color(light: 0x1E1A23, dark: 0xE8E0ED),
+        onSurfaceVariant: Color(light: 0x4B4454, dark: 0xCDC3D6),
+        outlineVariant: Color(light: 0xCDC3D6, dark: 0x4B4454)
+    )
+}
+
+/// A scheme scoped to one piece of content (Material 3 content-based dynamic colour): the roles a
+/// study card needs, all generated from that study's source colour.
+struct M3Scheme {
+    let primary: Color
+    let onPrimary: Color
+    let primaryContainer: Color
+    let onPrimaryContainer: Color
+    let secondaryContainer: Color
+    let onSecondaryContainer: Color
+    let surfaceContainerHighest: Color
+    let onSurface: Color
+    let onSurfaceVariant: Color
+    let outlineVariant: Color
 }
 
 /// A custom colour expanded the M3 way: the colour, text/icons on it, a softer container, and

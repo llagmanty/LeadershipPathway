@@ -84,7 +84,7 @@ struct PracticeTile: View {
     var body: some View {
         Button(action: action) {
             M3TileLabel(symbol: "brain.head.profile",
-                        role: M3.memory,
+                        scheme: M3.memoryScheme,
                         title: done ? "Practised today" : "Today: \(mode.title)",
                         subtitle: done ? "Tap to practise again" : mode.tileHint,
                         done: done)
@@ -178,7 +178,7 @@ struct KnowingGodTile: View {
     var body: some View {
         Button(action: action) {
             M3TileLabel(symbol: "books.vertical.fill",
-                        role: M3.knowingGod,
+                        scheme: M3.knowingGodScheme,
                         title: parts.title,
                         subtitle: [parts.number.map { "Chapter \($0)" }, "J. I. Packer", read ? "Read" : nil]
                             .compactMap { $0 }.joined(separator: " · "),

@@ -14,7 +14,7 @@
 //         node tools/gen_m3_theme.mjs > LeadershipPathway/Theme/M3Theme.swift
 
 import {
-  argbFromHex, hexFromArgb, Hct, SchemeTonalSpot, MaterialDynamicColors, customColor,
+  argbFromHex, hexFromArgb, Hct, SchemeTonalSpot, SchemeContent, MaterialDynamicColors, customColor, Blend,
 } from '@material/material-color-utilities';
 
 // The app's existing navy accent.
@@ -45,6 +45,22 @@ const CUSTOM = [
 const seed = argbFromHex(SEED);
 const light = new SchemeTonalSpot(Hct.fromInt(seed), false, 0);
 const dark = new SchemeTonalSpot(Hct.fromInt(seed), true, 0);
+
+// Study cards use content-based dynamic colour: each kind of study is a piece of content with its
+// own source colour, and gets its own small scheme from it (Material's Content variant, which keeps
+// the source recognisable in primaryContainer). Sources are first harmonised toward the app seed so
+// the cards read as one family. Sources are the iOS system colours each study already used.
+const STUDY = [
+  ['newTestament', '#5856D6', 'New Testament readings'],
+  ['psalms', '#30B0C7', 'Psalms readings'],
+  ['proverbs', '#FF9500', 'Proverbs readings'],
+  ['knowingGod', '#A2845E', 'Knowing God chapters'],
+  ['memory', '#AF52DE', 'Memory work'],
+];
+const STUDY_ROLES = [
+  'primary', 'onPrimary', 'primaryContainer', 'onPrimaryContainer',
+  'secondaryContainer', 'onSecondaryContainer', 'surfaceContainerHighest', 'onSurface', 'onSurfaceVariant', 'outlineVariant',
+];
 
 const swiftHex = (argb) => '0x' + hexFromArgb(argb).slice(1).toUpperCase();
 const pad = (s, n) => s + ' '.repeat(Math.max(0, n - s.length));
@@ -85,7 +101,40 @@ for (const [name, hex, note] of CUSTOM) {
   }
   out += `    )\n\n`;
 }
+out += `    // MARK: Study card schemes (content-based dynamic colour)
+
+`;
+for (const [name, hex, note] of STUDY) {
+  const source = Blend.harmonize(argbFromHex(hex), seed);
+  const sl = new SchemeContent(Hct.fromInt(source), false, 0);
+  const sd = new SchemeContent(Hct.fromInt(source), true, 0);
+  out += `    /// ${note}: scheme from source ${hexFromArgb(source)} (${hex} harmonised)\n`;
+  out += `    static let ${name}Scheme = M3Scheme(\n`;
+  STUDY_ROLES.forEach((role, i) => {
+    const l = MaterialDynamicColors[role].getArgb(sl);
+    const d = MaterialDynamicColors[role].getArgb(sd);
+    out += `        ${role}: Color(light: ${swiftHex(l)}, dark: ${swiftHex(d)})${i === STUDY_ROLES.length - 1 ? '' : ','}\n`;
+  });
+  out += `    )\n\n`;
+}
 out = out.trimEnd() + '\n}\n';
+
+out += `
+/// A scheme scoped to one piece of content (Material 3 content-based dynamic colour): the roles a
+/// study card needs, all generated from that study's source colour.
+struct M3Scheme {
+    let primary: Color
+    let onPrimary: Color
+    let primaryContainer: Color
+    let onPrimaryContainer: Color
+    let secondaryContainer: Color
+    let onSecondaryContainer: Color
+    let surfaceContainerHighest: Color
+    let onSurface: Color
+    let onSurfaceVariant: Color
+    let outlineVariant: Color
+}
+`;
 
 out += `
 /// A custom colour expanded the M3 way: the colour, text/icons on it, a softer container, and

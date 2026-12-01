@@ -4,10 +4,11 @@ import SwiftUI
 // and the "on" colour for content placed on it, so contrast holds in light and dark mode.
 
 extension M3 {
-    /// Memory work uses the scheme's tertiary colour: M3's contrasting accent, derived from the
-    /// seed, which sets it apart from the primary actions and the reading tracks.
-    static let memory = M3Custom(color: tertiary, onColor: onTertiary,
-                                 container: tertiaryContainer, onContainer: onTertiaryContainer)
+    /// Memory work's accent outside its card, taken from the memory card's own scheme so the
+    /// verse text and the card match.
+    static let memory = M3Custom(color: memoryScheme.primary, onColor: memoryScheme.onPrimary,
+                                 container: memoryScheme.secondaryContainer,
+                                 onContainer: memoryScheme.onSecondaryContainer)
 
     /// The scheme's primary colour as a group, for general tiles.
     static let primaryGroup = M3Custom(color: primary, onColor: onPrimary,
@@ -15,6 +16,15 @@ extension M3 {
 }
 
 extension PassageCategory {
+    /// Each reading track's card scheme (content-based dynamic colour).
+    var scheme: M3Scheme {
+        switch self {
+        case .newTestament: M3.newTestamentScheme
+        case .psalms: M3.psalmsScheme
+        case .proverbs: M3.proverbsScheme
+        }
+    }
+
     /// Each reading track's harmonised M3 custom colour.
     var role: M3Custom {
         switch self {
@@ -82,7 +92,9 @@ struct M3TileLabel: View {
     enum Trailing { case chevron, checkbox }
 
     let symbol: String
-    let role: M3Custom
+    /// The study's own scheme. Every colour on the card comes from it, so each kind of study keeps
+    /// its identity while contrast holds in light and dark mode.
+    let scheme: M3Scheme
     let title: String
     let subtitle: String
     let done: Bool
@@ -90,22 +102,23 @@ struct M3TileLabel: View {
 
     var body: some View {
         HStack(spacing: 14) {
+            // The study's source colour (primaryContainer); once done it deepens to primary.
             Image(systemName: symbol)
                 .font(.title3.weight(.semibold))
-                .foregroundStyle(done ? role.onColor : role.onContainer)
+                .foregroundStyle(done ? scheme.onPrimary : scheme.onPrimaryContainer)
                 .frame(width: 48, height: 48)
-                .background(done ? role.color : role.container,
+                .background(done ? scheme.primary : scheme.primaryContainer,
                             in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
                     .font(.title3.weight(.semibold))
-                    .foregroundStyle(done ? role.onContainer : M3.onSurface)
+                    .foregroundStyle(scheme.onSurface)
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
                 Text(subtitle)
                     .font(.subheadline.weight(.medium))
-                    .foregroundStyle(done ? role.onContainer : role.color)
+                    .foregroundStyle(done ? scheme.onSecondaryContainer : scheme.primary)
                     .lineLimit(1)
             }
 
@@ -115,12 +128,10 @@ struct M3TileLabel: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(done ? role.container : M3.surfaceContainerHigh,
+        // M3 filled card: the study's tinted surfaceContainerHighest, no outline. Done items take the
+        // secondary container, Material's colour for selected items.
+        .background(done ? scheme.secondaryContainer : scheme.surfaceContainerHighest,
                     in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(done ? Color.clear : M3.outlineVariant, lineWidth: 1)
-        )
         .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
@@ -129,15 +140,15 @@ struct M3TileLabel: View {
         if done {
             Image(systemName: "checkmark.circle.fill")
                 .font(.title2)
-                .foregroundStyle(role.color)
+                .foregroundStyle(scheme.primary)
         } else if trailing == .checkbox {
             Image(systemName: "circle")
                 .font(.title2)
-                .foregroundStyle(M3.outline)
+                .foregroundStyle(scheme.onSurfaceVariant)
         } else {
             Image(systemName: "chevron.right")
                 .font(.body.weight(.semibold))
-                .foregroundStyle(M3.outline)
+                .foregroundStyle(scheme.onSurfaceVariant)
         }
     }
 }
