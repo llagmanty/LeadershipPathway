@@ -59,7 +59,8 @@ const STUDY = [
 ];
 const STUDY_ROLES = [
   'primary', 'onPrimary', 'primaryContainer', 'onPrimaryContainer',
-  'secondaryContainer', 'onSecondaryContainer', 'surfaceContainerHighest', 'onSurface', 'onSurfaceVariant', 'outlineVariant',
+  'secondaryContainer', 'onSecondaryContainer',
+  'surfaceContainer', 'surfaceContainerHigh', 'surfaceContainerHighest', 'onSurface', 'onSurfaceVariant', 'outlineVariant',
 ];
 
 const swiftHex = (argb) => '0x' + hexFromArgb(argb).slice(1).toUpperCase();
@@ -129,6 +130,8 @@ struct M3Scheme {
     let onPrimaryContainer: Color
     let secondaryContainer: Color
     let onSecondaryContainer: Color
+    let surfaceContainer: Color
+    let surfaceContainerHigh: Color
     let surfaceContainerHighest: Color
     let onSurface: Color
     let onSurfaceVariant: Color

@@ -11,7 +11,7 @@ import UserNotifications
 @MainActor
 final class GroupStore: ObservableObject {
     static let shared = GroupStore()
-    static let containerID = "iCloud.com.miguelserna.leadershippathway"
+    nonisolated static let containerID = "iCloud.com.miguelserna.leadershippathway"
 
     let container = CKContainer(identifier: GroupStore.containerID)
 

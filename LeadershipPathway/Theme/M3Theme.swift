@@ -103,6 +103,8 @@ enum M3 {
         onPrimaryContainer: Color(light: 0xE3E5FF, dark: 0xE3E5FF),
         secondaryContainer: Color(light: 0xBDC6FD, dark: 0x3C4675),
         onSecondaryContainer: Color(light: 0x485181, dark: 0xACB6EB),
+        surfaceContainer: Color(light: 0xEEEDF8, dark: 0x1E1F27),
+        surfaceContainerHigh: Color(light: 0xE8E7F2, dark: 0x282931),
         surfaceContainerHighest: Color(light: 0xE2E1EC, dark: 0x33343C),
         onSurface: Color(light: 0x1A1B23, dark: 0xE2E1EC),
         onSurfaceVariant: Color(light: 0x444654, dark: 0xC4C5D6),
@@ -117,6 +119,8 @@ enum M3 {
         onPrimaryContainer: Color(light: 0x003D51, dark: 0x003D51),
         secondaryContainer: Color(light: 0xC4E8FB, dark: 0x2B4D5D),
         onSecondaryContainer: Color(light: 0x476979, dark: 0x9BBDCF),
+        surfaceContainer: Color(light: 0xEBEEF2, dark: 0x1C2023),
+        surfaceContainerHigh: Color(light: 0xE5E9EC, dark: 0x262B2D),
         surfaceContainerHighest: Color(light: 0xDFE3E6, dark: 0x313538),
         onSurface: Color(light: 0x181C1F, dark: 0xDFE3E6),
         onSurfaceVariant: Color(light: 0x3E484E, dark: 0xBEC8CF),
@@ -131,6 +135,8 @@ enum M3 {
         onPrimaryContainer: Color(light: 0x6F2F00, dark: 0x6F2F00),
         secondaryContainer: Color(light: 0xFFC1A1, dark: 0x693F26),
         onSecondaryContainer: Color(light: 0x7A4D33, dark: 0xE7AB8B),
+        surfaceContainer: Color(light: 0xFDEAE2, dark: 0x271E19),
+        surfaceContainerHigh: Color(light: 0xF7E4DC, dark: 0x322823),
         surfaceContainerHighest: Color(light: 0xF1DFD7, dark: 0x3D322D),
         onSurface: Color(light: 0x231A15, dark: 0xF1DFD7),
         onSurfaceVariant: Color(light: 0x554339, dark: 0xDCC1B4),
@@ -145,6 +151,8 @@ enum M3 {
         onPrimaryContainer: Color(light: 0xFFFBFF, dark: 0x351C06),
         secondaryContainer: Color(light: 0xF4DBCA, dark: 0x544337),
         onSecondaryContainer: Color(light: 0x715F52, dark: 0xC8B1A1),
+        surfaceContainer: Color(light: 0xF5ECE8, dark: 0x231F1C),
+        surfaceContainerHigh: Color(light: 0xEFE6E2, dark: 0x2D2927),
         surfaceContainerHighest: Color(light: 0xE9E1DC, dark: 0x383431),
         onSurface: Color(light: 0x1E1B18, dark: 0xE9E1DC),
         onSurfaceVariant: Color(light: 0x50453D, dark: 0xD4C3B9),
@@ -159,6 +167,8 @@ enum M3 {
         onPrimaryContainer: Color(light: 0xFFFBFF, dark: 0x1B0040),
         secondaryContainer: Color(light: 0xD0B4FE, dark: 0x523A7B),
         onSecondaryContainer: Color(light: 0x5A4283, dark: 0xC4A8F2),
+        surfaceContainer: Color(light: 0xF3EBF8, dark: 0x221E27),
+        surfaceContainerHigh: Color(light: 0xEEE5F2, dark: 0x2C2832),
         surfaceContainerHighest: Color(light: 0xE8E0ED, dark: 0x37333D),
         onSurface: Color(light: 0x1E1A23, dark: 0xE8E0ED),
         onSurfaceVariant: Color(light: 0x4B4454, dark: 0xCDC3D6),
@@ -175,6 +185,8 @@ struct M3Scheme {
     let onPrimaryContainer: Color
     let secondaryContainer: Color
     let onSecondaryContainer: Color
+    let surfaceContainer: Color
+    let surfaceContainerHigh: Color
     let surfaceContainerHighest: Color
     let onSurface: Color
     let onSurfaceVariant: Color

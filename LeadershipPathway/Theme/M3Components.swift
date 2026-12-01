@@ -145,7 +145,7 @@ struct M3TileLabel: View {
                     .minimumScaleFactor(0.8)
                 Text(subtitle)
                     .font(.subheadline.weight(.medium))
-                    .foregroundStyle(done ? scheme.onSecondaryContainer : scheme.primary)
+                    .foregroundStyle(scheme.primary)
                     .lineLimit(1)
             }
 
@@ -155,9 +155,10 @@ struct M3TileLabel: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        // M3 filled card: the study's tinted surfaceContainerHighest, no outline. Done items take the
-        // secondary container, Material's colour for selected items.
-        .background(done ? scheme.secondaryContainer : scheme.surfaceContainerHighest,
+        // M3 filled card with no outline, on the study's own low surface containers so the cards
+        // stay close to the page: surfaceContainer, and one step deeper (High) once done. The check,
+        // the deeper icon and the "Read" label carry the done state, not a strong fill.
+        .background(done ? scheme.surfaceContainerHigh : scheme.surfaceContainer,
                     in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
