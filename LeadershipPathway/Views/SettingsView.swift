@@ -98,7 +98,7 @@ struct SettingsView: View {
                 .m3Rows()
             }
             .m3ListBackground()
-            .navigationTitle("Settings")
+            .toolbar(.hidden, for: .navigationBar)
             .confirmationDialog("Reset all progress?", isPresented: $confirmingReset, titleVisibility: .visible) {
                 Button("Reset", role: .destructive) { store.resetProgress() }
             } message: {

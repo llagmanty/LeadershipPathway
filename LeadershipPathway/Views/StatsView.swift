@@ -15,7 +15,7 @@ struct StatsView: View {
                 .padding()
             }
             .background(M3.surface)
-            .navigationTitle("Progress")
+            .toolbar(.hidden, for: .navigationBar)
         }
     }
 
