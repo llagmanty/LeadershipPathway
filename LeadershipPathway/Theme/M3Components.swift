@@ -57,15 +57,18 @@ extension M3 {
 struct M3FilledButtonStyle: ButtonStyle {
     var container: Color = M3.primary
     var content: Color = M3.onPrimary
+    /// Colours while the button isn't available yet. Nil uses M3's standard disabled look.
+    var waitingContainer: Color?
+    var waitingContent: Color?
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.body.weight(.semibold))
-            .foregroundStyle(isEnabled ? content : M3.onSurface.opacity(0.38))
+            .foregroundStyle(isEnabled ? content : waitingContent ?? M3.onSurface.opacity(0.38))
             .frame(minHeight: 50)
             .padding(.horizontal, 20)
-            .background(isEnabled ? container : M3.disabledContainer, in: Capsule())
+            .background(isEnabled ? container : waitingContainer ?? M3.disabledContainer, in: Capsule())
             .overlay(Capsule().fill(content.opacity(configuration.isPressed ? 0.12 : 0)))
             .contentShape(Capsule())
     }
@@ -91,6 +94,15 @@ extension ButtonStyle where Self == M3FilledButtonStyle {
     static var m3Filled: M3FilledButtonStyle { M3FilledButtonStyle() }
     static func m3Filled(_ role: M3Custom) -> M3FilledButtonStyle {
         M3FilledButtonStyle(container: role.color, content: role.onColor)
+    }
+
+    /// A filled button in a study's own scheme. Until it's available it shows as the scheme's
+    /// tonal secondary container instead of grey, so the next step stays easy to see; the label
+    /// keeps 4.5:1 contrast. Once available it fills with the study's primary colour.
+    static func m3Filled(_ scheme: M3Scheme) -> M3FilledButtonStyle {
+        M3FilledButtonStyle(container: scheme.primary, content: scheme.onPrimary,
+                            waitingContainer: scheme.secondaryContainer,
+                            waitingContent: scheme.onSecondaryContainer)
     }
 }
 

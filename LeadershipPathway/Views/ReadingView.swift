@@ -110,8 +110,9 @@ struct ReadingView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(isComplete
-                             ? M3FilledButtonStyle(container: M3.secondaryContainer, content: M3.onSecondaryContainer)
-                             : .m3Filled(passage.category.role))
+                             ? M3FilledButtonStyle(container: passage.category.scheme.surfaceContainerHighest,
+                                                   content: passage.category.scheme.primary)
+                             : .m3Filled(passage.category.scheme))
                 .controlSize(.large)
                 .disabled(!isComplete && !canMarkRead)
                 .sensoryFeedback(.success, trigger: canMarkRead) { old, new in !old && new && !isComplete }
