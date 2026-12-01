@@ -4,6 +4,7 @@ struct TodayView: View {
     @EnvironmentObject private var store: ProgressStore
     @EnvironmentObject private var group: GroupStore
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.floatingTabBarInset) private var tabBarInset
 
     /// Side by side (iPad): the study open in the detail pane, and the one expanded into a sheet.
     @State private var study: StudyItem?
@@ -60,6 +61,8 @@ struct TodayView: View {
 
             studyPane
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                // The study's own bottom bar (Mark as read, practice progress) ends above the tab bar.
+                .padding(.bottom, tabBarInset)
                 .background(M3.surface)
         }
         .environment(\.studySelection, $study)

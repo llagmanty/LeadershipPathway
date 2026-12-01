@@ -62,23 +62,32 @@ extension ContentView {
         if #available(iOS 18.0, *) {
             TabView(selection: $selection) {
                 Tab("Today", systemImage: AppTab.today.symbol, value: AppTab.today) {
-                    TodayView().toolbar(wide ? .hidden : .automatic, for: .tabBar)
+                    TodayView()
+                        .toolbar(wide ? .hidden : .automatic, for: .tabBar)
+                        .bottomTabBar(selection: $selection, visible: wide)
                 }
                 Tab("Plan", systemImage: AppTab.plan.symbol, value: AppTab.plan) {
-                    PlanView().toolbar(wide ? .hidden : .automatic, for: .tabBar)
+                    PlanView()
+                        .toolbar(wide ? .hidden : .automatic, for: .tabBar)
+                        .bottomTabBar(selection: $selection, visible: wide)
                 }
                 Tab("Group", systemImage: AppTab.group.symbol, value: AppTab.group) {
-                    GroupView().toolbar(wide ? .hidden : .automatic, for: .tabBar)
+                    GroupView()
+                        .toolbar(wide ? .hidden : .automatic, for: .tabBar)
+                        .bottomTabBar(selection: $selection, visible: wide)
                 }
                 Tab("Progress", systemImage: AppTab.progress.symbol, value: AppTab.progress) {
-                    StatsView().toolbar(wide ? .hidden : .automatic, for: .tabBar)
+                    StatsView()
+                        .toolbar(wide ? .hidden : .automatic, for: .tabBar)
+                        .bottomTabBar(selection: $selection, visible: wide)
                 }
                 Tab("Settings", systemImage: AppTab.settings.symbol, value: AppTab.settings) {
-                    SettingsView().toolbar(wide ? .hidden : .automatic, for: .tabBar)
+                    SettingsView()
+                        .toolbar(wide ? .hidden : .automatic, for: .tabBar)
+                        .bottomTabBar(selection: $selection, visible: wide)
                 }
             }
             .tabViewStyle(.tabBarOnly)
-            .bottomTabBar(selection: $selection, visible: wide)
             .background { tabShortcuts }
         } else {
             TabView(selection: $selection) {
@@ -149,21 +158,15 @@ extension ContentView.AppTab {
 // MARK: - Bottom tab bar on wide screens
 
 private extension View {
-    /// Pins the floating tab bar to the bottom, insetting the content so nothing hides behind it.
-    /// On iOS 26 and later it's a safe-area bar, so scrolling content gets the same soft edge blur
-    /// as under the iPhone tab bar. The modifier is always applied, with the bar shown or not, so
-    /// resizing a window doesn't reset the tabs.
-    @ViewBuilder
+    /// Reserves the bar's height at the bottom of the tab (as safe-area padding, which every
+    /// nested scroll view, split view and action bar respects) and floats the bar over that
+    /// space. Always applied, with the bar shown or not, so resizing doesn't reset the tabs.
     func bottomTabBar(selection: Binding<ContentView.AppTab>, visible: Bool) -> some View {
-        if #available(iOS 26.0, *) {
-            safeAreaBar(edge: .bottom) {
+        safeAreaPadding(.bottom, visible ? FloatingTabBar.reservedHeight : 0)
+            .environment(\.floatingTabBarInset, visible ? FloatingTabBar.reservedHeight : 0)
+            .overlay(alignment: .bottom) {
                 if visible { FloatingTabBar(selection: selection) }
             }
-        } else {
-            safeAreaInset(edge: .bottom) {
-                if visible { FloatingTabBar(selection: selection) }
-            }
-        }
     }
 }
 
@@ -171,6 +174,9 @@ private extension View {
 /// shows tab icons and labels side by side, so they sit in a row here too.
 private struct FloatingTabBar: View {
     @Binding var selection: ContentView.AppTab
+
+    /// Item height (50) + capsule padding (2 × 6) + gap below (8) + room above content (8).
+    static let reservedHeight: CGFloat = 78
 
     var body: some View {
         HStack(spacing: 2) {

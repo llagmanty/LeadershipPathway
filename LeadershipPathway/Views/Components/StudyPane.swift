@@ -22,6 +22,10 @@ extension EnvironmentValues {
     /// Set by Today when it shows studies side by side (iPad): tapping a study card selects it for
     /// the detail pane instead of opening a sheet.
     @Entry var studySelection: Binding<StudyItem?>? = nil
+
+    /// Height of the floating tab bar at the bottom on wide screens (0 when there's none), so
+    /// panes with their own bottom bars can end above it.
+    @Entry var floatingTabBarInset: CGFloat = 0
 }
 
 /// The top of a study shown in Today's detail pane: its title, any actions, and a button that
