@@ -27,7 +27,7 @@ struct TodayView: View {
                 .padding()
             }
             .background(M3.surface)
-            .navigationTitle("Today")
+            .toolbar(.hidden, for: .navigationBar)
         }
     }
 
