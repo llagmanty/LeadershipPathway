@@ -137,6 +137,38 @@ final class GroupStore: ObservableObject {
         await accept(invite)
     }
 
+    // MARK: - New device
+
+    /// On a new device, or after reinstalling, the group this man belongs to isn't saved locally
+    /// yet. Find it in iCloud instead: a leader's group is a zone in his private database, and a
+    /// member's is a zone shared with him. Also brings back his name from his member record.
+    func restoreMembershipIfNeeded() async {
+        guard membership == nil, (try? await container.accountStatus()) == .available else { return }
+        do {
+            let ownZones = try await container.privateCloudDatabase.allRecordZones()
+                .filter { $0.zoneID.zoneName.hasPrefix("Group-") }
+            if let zone = ownZones.first {
+                let shareID = CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: zone.zoneID)
+                let share = try? await container.privateCloudDatabase.record(for: shareID) as? CKShare
+                membership = GroupMembership(zoneName: zone.zoneID.zoneName, ownerName: zone.zoneID.ownerName,
+                                             isOwner: true, shareURL: share?.url)
+            } else if let zone = try await container.sharedCloudDatabase.allRecordZones()
+                .first(where: { $0.zoneID.zoneName.hasPrefix("Group-") }) {
+                membership = GroupMembership(zoneName: zone.zoneID.zoneName, ownerName: zone.zoneID.ownerName,
+                                             isOwner: false, shareURL: nil)
+            }
+            guard membership != nil else { return }
+            await subscribeIfNeeded()
+            await refresh()
+            if myName.trimmingCharacters(in: .whitespaces).isEmpty,
+               let me = members.first(where: { $0.id == myID }) {
+                myName = me.name
+            }
+        } catch {
+            // Not fatal: the group can still be joined again from the invite link.
+        }
+    }
+
     // MARK: - Refreshing
 
     func refresh() async {

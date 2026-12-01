@@ -18,6 +18,8 @@ struct ContentView: View {
             #if DEBUG && !targetEnvironment(simulator)
             await group.seedSchemaIfNeeded()
             #endif
+            // A new device: find the group in iCloud before refreshing it.
+            await group.restoreMembershipIfNeeded()
             await group.refresh()
         }
         .onChange(of: scenePhase) { _, phase in
