@@ -126,6 +126,8 @@ struct M3TileLabel: View {
     let subtitle: String
     let done: Bool
     var trailing: Trailing = .chevron
+    /// Shown in Today's detail pane on iPad: outlined in the study's colour.
+    var selected = false
 
     var body: some View {
         HStack(spacing: 14) {
@@ -160,6 +162,12 @@ struct M3TileLabel: View {
         // the deeper icon and the "Read" label carry the done state, not a strong fill.
         .background(done ? scheme.surfaceContainerHigh : scheme.surfaceContainer,
                     in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay {
+            if selected {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(scheme.primary, lineWidth: 2)
+            }
+        }
         .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         // With a trackpad or mouse on iPad, the pointer highlights the whole tile.
         .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: 16, style: .continuous))

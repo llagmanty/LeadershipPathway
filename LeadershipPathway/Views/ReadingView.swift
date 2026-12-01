@@ -12,6 +12,7 @@ struct ReadingView: View {
 
     let day: ReadingDay
     let index: Int
+    var presentation: StudyPresentation = .sheet
 
     /// Set once the end of the passage text has scrolled into view.
     @State private var reachedEnd = false
@@ -33,7 +34,46 @@ struct ReadingView: View {
     private var canMarkRead: Bool { reachedEnd || audio.hasFinished(reference) || readInBibleApp }
 
     var body: some View {
-        NavigationStack {
+        switch presentation {
+        case .sheet:
+            NavigationStack {
+                page
+                    .navigationTitle(day.title)
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Close") { dismiss() }
+                                .keyboardShortcut(.cancelAction)
+                        }
+                        if bibleURL != nil {
+                            ToolbarItem(placement: .topBarTrailing) { bibleAppButton }
+                        }
+                    }
+            }
+            .pageSheetSizing()
+        case .inline(let expand):
+            VStack(spacing: 0) {
+                InlineStudyHeader(title: day.title, expand: expand) {
+                    if bibleURL != nil { bibleAppButton }
+                }
+                page
+            }
+        }
+    }
+
+    private var bibleAppButton: some View {
+        Button {
+            // Only counts when the text couldn't be shown here; otherwise read it in the app.
+            if esv.reading(for: reference) == nil { readInBibleApp = true }
+            if let bibleURL { openURL(bibleURL) }
+        } label: {
+            Image(systemName: "arrow.up.forward.app")
+        }
+        .accessibilityLabel("Open in the Bible app")
+    }
+
+    /// The passage, its audio and the Mark as read button, shared by the sheet and the inline pane.
+    private var page: some View {
             ScrollView {
                 ScrollViewReader { proxy in
                 VStack(alignment: .leading, spacing: 16) {
@@ -97,31 +137,12 @@ struct ReadingView: View {
                 viewportHeight = height
                 checkReachedEnd()
             }
-            .navigationTitle(day.title)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
-                        .keyboardShortcut(.cancelAction)
-                }
-                if let url = bibleURL {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button {
-                            // Only counts when the text couldn't be shown here; otherwise read it in the app.
-                            if esv.reading(for: reference) == nil { readInBibleApp = true }
-                            openURL(url)
-                        } label: {
-                            Image(systemName: "arrow.up.forward.app")
-                        }
-                        .accessibilityLabel("Open in the Bible app")
-                    }
-                }
-            }
             .bottomActionBar {
                 Button {
                     let wasComplete = isComplete
                     withAnimation(.snappy) { store.setPassage(day, index: index, complete: !wasComplete) }
-                    if !wasComplete { dismiss() }
+                    // In the sheet, finishing a reading closes it; inline it stays, showing it's read.
+                    if !wasComplete, !presentation.isInline { dismiss() }
                 } label: {
                     Label(buttonTitle, systemImage: buttonSymbol)
                         .frame(maxWidth: .infinity)
@@ -146,8 +167,6 @@ struct ReadingView: View {
                 if start, let words = followText?.words { follow.prepare(reference: reference, words: words) }
             }
             .background { playPauseShortcut }
-        }
-        .pageSheetSizing()
     }
 
     /// Space plays or pauses the reading from a hardware keyboard.

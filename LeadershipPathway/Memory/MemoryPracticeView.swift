@@ -11,6 +11,8 @@ struct MemoryPracticeView: View {
 
     let week: CourseWeek
     @State var mode: PracticeMode
+    var presentation: StudyPresentation = .sheet
+    @Environment(\.studySelection) private var studySelection
 
     @State private var revealed: Set<Int> = []
     @State private var attempt = ""
@@ -52,7 +54,39 @@ struct MemoryPracticeView: View {
     private var countsToday: Bool { mode.difficulty >= todayMode.difficulty }
 
     var body: some View {
-        NavigationStack {
+        switch presentation {
+        case .sheet:
+            NavigationStack {
+                page
+                    .navigationTitle(work.reciteTitle)
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Close") { dismiss() }
+                                .keyboardShortcut(.cancelAction)
+                        }
+                    }
+            }
+            .pageSheetSizing()
+        case .inline(let expand):
+            VStack(spacing: 0) {
+                InlineStudyHeader(title: work.reciteTitle, expand: expand) {}
+                page
+            }
+        }
+    }
+
+    /// Closes the sheet, or clears Today's detail pane when shown inline.
+    private func close() {
+        if presentation.isInline {
+            studySelection?.wrappedValue = nil
+        } else {
+            dismiss()
+        }
+    }
+
+    /// The practice steps, shared by the sheet and the inline pane.
+    private var page: some View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     Picker("Step", selection: $mode) {
@@ -85,13 +119,7 @@ struct MemoryPracticeView: View {
             }
             .background(M3.surface)
             .readableWidth()
-            .navigationTitle(work.reciteTitle)
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
-                        .keyboardShortcut(.cancelAction)
-                }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
                     Button("Hide keyboard") { typing = false }
@@ -108,8 +136,6 @@ struct MemoryPracticeView: View {
             .onChange(of: stepFinished, initial: true) { _, finished in
                 if finished, countsToday { store.markMemoryPractised(week: week.week) }
             }
-        }
-        .pageSheetSizing()
     }
 
     // MARK: - Progress through the step
@@ -121,7 +147,7 @@ struct MemoryPracticeView: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(M3.success.color)
                 Button {
-                    dismiss()
+                    close()
                 } label: {
                     Text("Done").frame(maxWidth: .infinity)
                 }
@@ -218,7 +244,7 @@ struct MemoryPracticeView: View {
                     }
                     .buttonStyle(.m3Tonal)
                     Spacer()
-                    Button("Done") { dismiss() }
+                    Button("Done") { close() }
                         .buttonStyle(.m3Filled)
                 }
             }

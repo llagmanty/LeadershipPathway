@@ -5,40 +5,90 @@ struct TodayView: View {
     @EnvironmentObject private var group: GroupStore
     @Environment(\.horizontalSizeClass) private var sizeClass
 
+    /// Side by side (iPad): the study open in the detail pane, and the one expanded into a sheet.
+    @State private var study: StudyItem?
+    @State private var expandedStudy: StudyItem?
+
     var body: some View {
         NavigationStack {
+            Group {
+                if sizeClass == .regular {
+                    splitLayout
+                } else {
+                    stackedLayout
+                }
+            }
+            .toolbar(.hidden, for: .navigationBar)
+        }
+    }
+
+    /// iPhone and narrow windows: one column, and studies open as sheets.
+    private var stackedLayout: some View {
+        ScrollView {
+            VStack(spacing: 28) {
+                memorySection
+                promptSection
+                readingSection
+                courseSection
+            }
+            .padding()
+        }
+        .background(M3.surface)
+        .tabBarEdgeBlur()
+        .readableWidth()
+    }
+
+    /// iPad and wide windows: the study cards in a column on the leading side, and the selected
+    /// study open beside them (Apple's list–detail pattern for large screens). The detail pane has
+    /// a button that opens the same study as a large sheet.
+    private var splitLayout: some View {
+        HStack(spacing: 0) {
             ScrollView {
-                Group {
-                    if sizeClass == .regular {
-                        // Wide screens: memory work beside the day's readings, in reading order
-                        // (leading column first), each column a comfortable width.
-                        HStack(alignment: .top, spacing: 32) {
-                            VStack(spacing: 28) {
-                                memorySection
-                                promptSection
-                            }
-                            .frame(maxWidth: .infinity)
-                            VStack(spacing: 28) {
-                                readingSection
-                                courseSection
-                            }
-                            .frame(maxWidth: .infinity)
-                        }
-                    } else {
-                        VStack(spacing: 28) {
-                            memorySection
-                            promptSection
-                            readingSection
-                            courseSection
-                        }
-                    }
+                VStack(spacing: 28) {
+                    memorySection
+                    promptSection
+                    readingSection
+                    courseSection
                 }
                 .padding()
             }
+            .frame(width: 380)
             .background(M3.surface)
             .tabBarEdgeBlur()
-            .readableWidth(LayoutWidth.wide)
-            .toolbar(.hidden, for: .navigationBar)
+
+            Divider()
+
+            studyPane
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(M3.surface)
+        }
+        .environment(\.studySelection, $study)
+        .sheet(item: $expandedStudy) { item in
+            studyView(item, presentation: .sheet)
+        }
+    }
+
+    @ViewBuilder private var studyPane: some View {
+        if let study {
+            studyView(study, presentation: .inline(expand: { expandedStudy = study }))
+                .id(study)
+        } else {
+            ContentUnavailableView("Choose a study", systemImage: "book.pages",
+                                   description: Text("Select today's memory practice or a reading to open it here."))
+        }
+    }
+
+    @ViewBuilder
+    private func studyView(_ item: StudyItem, presentation: StudyPresentation) -> some View {
+        switch item {
+        case let .passage(dayID, index):
+            if let day = store.plan.allDays.first(where: { $0.id == dayID }) {
+                ReadingView(day: day, index: index, presentation: presentation)
+            }
+        case let .memory(weekNumber, mode):
+            if let week = Course.bundled.weeks.first(where: { $0.week == weekNumber }) {
+                MemoryPracticeView(week: week, mode: mode, presentation: presentation)
+            }
         }
     }
 
@@ -141,6 +191,7 @@ struct TodayView: View {
 /// from the reading screen once read or heard to the end.
 struct PassageTile: View {
     @EnvironmentObject private var store: ProgressStore
+    @Environment(\.studySelection) private var studySelection
     let day: ReadingDay
     let index: Int
     @State private var reading = false
@@ -149,14 +200,21 @@ struct PassageTile: View {
     private var isComplete: Bool { store.isComplete(day, passage: index) }
 
     var body: some View {
+        let item = StudyItem.passage(day: day.id, index: index)
         Button {
-            reading = true
+            // Side by side (iPad), the reading opens in Today's detail pane; otherwise as a sheet.
+            if let studySelection {
+                studySelection.wrappedValue = item
+            } else {
+                reading = true
+            }
         } label: {
             M3TileLabel(symbol: passage.category.symbol,
                         scheme: passage.category.scheme,
                         title: passage.displayName,
                         subtitle: isComplete ? "\(passage.category.title) · Read" : passage.category.title,
-                        done: isComplete)
+                        done: isComplete,
+                        selected: studySelection?.wrappedValue == item)
         }
         .buttonStyle(.plain)
         .sheet(isPresented: $reading) {

@@ -9,6 +9,7 @@ struct MemoryWorkCard: View {
     let week: CourseWeek
 
     @State private var practising: PracticeMode?
+    @Environment(\.studySelection) private var studySelection
 
     private var work: MemoryWork { week.memory }
     private var todayMode: PracticeMode { PracticeMode.forDay(Date(), dueDate: week.dueDate) }
@@ -48,8 +49,15 @@ struct MemoryWorkCard: View {
                 Text(failure).font(.footnote).foregroundStyle(M3.onSurfaceVariant)
             }
 
-            PracticeTile(mode: todayMode, done: store.practisedMemoryToday) {
-                practising = todayMode
+            let item = StudyItem.memory(week: week.week, mode: todayMode)
+            PracticeTile(mode: todayMode, done: store.practisedMemoryToday,
+                         selected: studySelection?.wrappedValue == item) {
+                // Side by side (iPad), practice opens in Today's detail pane; otherwise as a sheet.
+                if let studySelection {
+                    studySelection.wrappedValue = item
+                } else {
+                    practising = todayMode
+                }
             }
 
             if store.memoryStreak > 1 || store.bestMemoryScore(week: week.week) != nil {
@@ -79,6 +87,7 @@ struct MemoryWorkCard: View {
 struct PracticeTile: View {
     let mode: PracticeMode
     let done: Bool
+    var selected = false
     let action: () -> Void
 
     var body: some View {
@@ -87,7 +96,8 @@ struct PracticeTile: View {
                         scheme: M3.memoryScheme,
                         title: done ? "Practised today" : "Today: \(mode.title)",
                         subtitle: done ? "Tap to practise again" : mode.tileHint,
-                        done: done)
+                        done: done,
+                        selected: selected)
         }
         .buttonStyle(.plain)
         .sensoryFeedback(.success, trigger: done) { _, new in new }
