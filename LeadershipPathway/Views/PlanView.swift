@@ -110,14 +110,18 @@ struct WeekRow: View {
                     Text("\(week.number)")
                         .font(.caption.bold())
                         .monospacedDigit()
+                        .foregroundStyle(M3.onSurface)
                 }
             }
             .frame(width: 36, height: 36)
 
             VStack(alignment: .leading, spacing: 3) {
                 HStack {
+                    // Explicit colours keep the row readable when the split view's selection or
+                    // keyboard focus would otherwise turn default text white.
                     Text("Week \(week.number)")
                         .font(.headline)
+                        .foregroundStyle(M3.onSurface)
                     if store.nextDay?.week == week.number {
                         Text("CURRENT")
                             .font(.caption2.bold())

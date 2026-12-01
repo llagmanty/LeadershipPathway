@@ -15,6 +15,9 @@ struct SettingsView: View {
     @AppStorage(FollowAlong.enabledKey) private var followAlong = false
     @State private var speechDenied = false
 
+    /// "iPhone" or "iPad", so the wording fits the device it's on.
+    private let device = UIDevice.current.model
+
     private static var defaultReminderTime: Double {
         let date = Calendar.current.date(bySettingHour: 7, minute: 0, second: 0, of: Date()) ?? Date()
         return date.timeIntervalSinceReferenceDate
@@ -100,8 +103,8 @@ struct SettingsView: View {
                         Text("Appearance")
                     } footer: {
                         Text(appearance == .system
-                             ? "Follows your iPhone's light or dark setting."
-                             : "Always \(appearance.title.lowercased()), whatever your iPhone is set to.")
+                             ? "Follows your \(device)'s light or dark setting."
+                             : "Always \(appearance.title.lowercased()), whatever your \(device) is set to.")
                     }
 
                     Section {
@@ -119,7 +122,7 @@ struct SettingsView: View {
                     } footer: {
                         Text(memoryVersion == .esv
                              ? "Memory verses in the ESV, with Crossway's audio recording. Daily readings are always in the ESV."
-                             : "Memory verses in the Nueva Biblia de las Américas, from API.Bible, read aloud by your iPhone's Spanish voice. Daily readings stay in the ESV.")
+                             : "Memory verses in the Nueva Biblia de las Américas, from API.Bible, read aloud by your \(device)'s Spanish voice. Daily readings stay in the ESV.")
                     }
 
                     Section {
@@ -131,7 +134,7 @@ struct SettingsView: View {
                             Text("Speech Recognition is turned off for this app. Allow it in the Settings app to follow along.")
                                 .foregroundStyle(M3.error)
                         } else {
-                            Text("While the ESV audio plays, each word lights up and the text scrolls along with it. Speech recognition on your iPhone matches the recording to the text; the audio never leaves your device.")
+                            Text("While the ESV audio plays, each word lights up and the text scrolls along with it. Speech recognition on your \(device) matches the recording to the text; the audio never leaves your device.")
                         }
                     }
 
