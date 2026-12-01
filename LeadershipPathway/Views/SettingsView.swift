@@ -5,6 +5,7 @@ struct SettingsView: View {
     @EnvironmentObject private var group: GroupStore
 
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.light
+    @AppStorage(MemoryVersion.storageKey) private var memoryVersion = MemoryVersion.esv
     @AppStorage("reminderEnabled") private var reminderEnabled = false
     @AppStorage("reminderTime") private var reminderTime = SettingsView.defaultReminderTime
     @State private var confirmingReset = false
@@ -20,6 +21,13 @@ struct SettingsView: View {
             get: { Date(timeIntervalSinceReferenceDate: reminderTime) },
             set: { reminderTime = $0.timeIntervalSinceReferenceDate }
         )
+    }
+
+    private var memoryVersionConnected: Bool {
+        switch memoryVersion {
+        case .esv: ESVService.shared.hasKey
+        case .nbla: APIBibleService.shared.hasKey
+        }
     }
 
     var body: some View {
@@ -40,6 +48,24 @@ struct SettingsView: View {
                         Text(appearance == .system
                              ? "Follows your iPhone's light or dark setting."
                              : "Always \(appearance.title.lowercased()), whatever your iPhone is set to.")
+                    }
+
+                    Section {
+                        Picker("Bible version", selection: $memoryVersion) {
+                            ForEach(MemoryVersion.allCases) { version in
+                                Text(version.abbreviation).tag(version)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        LabeledContent(memoryVersion.name,
+                                       value: memoryVersionConnected ? "Connected" : "No API key")
+                    } header: {
+                        Text("Memory work")
+                    } footer: {
+                        Text(memoryVersion == .esv
+                             ? "Memory verses in the ESV, with Crossway's audio recording. Daily readings are always in the ESV."
+                             : "Memory verses in the Nueva Biblia de las Américas, from API.Bible, read aloud by your iPhone's Spanish voice. Daily readings stay in the ESV.")
                     }
 
                     Section {

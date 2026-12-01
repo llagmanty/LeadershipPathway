@@ -1,37 +1,99 @@
 import Foundation
 import SwiftUI
 
-/// Where the text for a week's memory work comes from: the ESV API for Colossians, the bundled
-/// course file for the Creed.
+/// Where the text and audio for a week's memory work come from. Scripture weeks use the version
+/// chosen in Settings: the ESV from Crossway's API (with its recording), or the NBLA from API.Bible
+/// (read aloud by the phone's Spanish voice). Creed weeks use the bundled course file.
 @MainActor
 enum MemoryContent {
+    static var version: MemoryVersion { .current }
+
+    private static func scripture(_ reference: String, esv: ESVService) -> String? {
+        switch version {
+        case .esv: esv.text(for: reference)
+        case .nbla: APIBibleService.shared.text(for: reference)
+        }
+    }
+
     /// Everything learned so far, which is what the men recite.
     static func fullText(_ work: MemoryWork, course: Course, esv: ESVService) -> String? {
-        if let reference = work.reciteReference { return esv.text(for: reference) }
+        if let reference = work.reciteReference { return scripture(reference, esv: esv) }
         let clauses = course.creedClauses(through: work.part)
         return clauses.isEmpty ? nil : clauses.joined(separator: " ")
     }
 
     /// The part added this week.
     static func newText(_ work: MemoryWork, esv: ESVService) -> String? {
-        if let reference = work.newReference { return esv.text(for: reference) }
+        if let reference = work.newReference { return scripture(reference, esv: esv) }
         return work.clause
     }
 
     static func load(_ work: MemoryWork, esv: ESVService) async {
-        if let reference = work.reciteReference { await esv.load(reference) }
-        if let reference = work.newReference { await esv.load(reference) }
+        let references = [work.reciteReference, work.newReference].compactMap { $0 }
+        for reference in references {
+            switch version {
+            case .esv: await esv.load(reference)
+            case .nbla: await APIBibleService.shared.load(reference)
+            }
+        }
+    }
+
+    /// Whether this week's text can be fetched at all (the version's API key is in the build).
+    static func hasSource(_ work: MemoryWork, esv: ESVService) -> Bool {
+        guard work.isScripture else { return true }
+        switch version {
+        case .esv: return esv.hasKey
+        case .nbla: return APIBibleService.shared.hasKey
+        }
     }
 
     static func failure(_ work: MemoryWork, esv: ESVService) -> String? {
         guard let reference = work.reciteReference else { return nil }
-        if !esv.hasKey { return "Add your ESV API key to show the verse text here." }
-        return esv.failures[reference]
+        switch version {
+        case .esv:
+            if !esv.hasKey { return "Add your ESV API key to show the verse text here." }
+            return esv.failures[reference]
+        case .nbla:
+            if !APIBibleService.shared.hasKey { return "Add your API.Bible key to show the NBLA text here." }
+            return APIBibleService.shared.failures[reference]
+        }
     }
 
     static func isLoading(_ work: MemoryWork, esv: ESVService) -> Bool {
         guard let reference = work.reciteReference else { return false }
-        return esv.loading.contains(reference)
+        switch version {
+        case .esv: return esv.loading.contains(reference)
+        case .nbla: return APIBibleService.shared.loading.contains(reference)
+        }
+    }
+
+    /// Audio for the passage the men recite: the ESV recording, the NBLA read by the Spanish voice
+    /// once its text has loaded, or the Creed read by the English voice. Nil when there's nothing to play.
+    static func audioSource(_ work: MemoryWork, course: Course = .bundled, esv: ESVService) -> AudioControl.Source? {
+        if let reference = work.reciteReference {
+            switch version {
+            case .esv:
+                return esv.hasKey ? .esv(reference: reference) : nil
+            case .nbla:
+                guard let text = APIBibleService.shared.text(for: reference) else { return nil }
+                return .speech(id: "nbla-\(reference)", text: text, language: MemoryVersion.nbla.speechLanguage)
+            }
+        }
+        let text = course.creedClauses(through: work.part).joined(separator: " ")
+        return .speech(id: "creed-\(work.part)", text: text, language: "en-US")
+    }
+
+    /// The copyright line to show under the verse text.
+    static var copyright: String {
+        switch version {
+        case .esv: "ESV · " + ESVService.copyrightNotice
+        case .nbla: "NBLA · " + APIBibleService.shared.copyright
+        }
+    }
+
+    /// The passage in the Bible app, in the chosen version.
+    static func bibleURL(_ work: MemoryWork) -> URL? {
+        BibleLink.url(for: work.reciteTitle, version: version)
     }
 }
 
@@ -93,7 +155,10 @@ struct MemoryText {
     }
 
     static func normalize(_ word: String) -> String {
-        word.lowercased().filter { $0.isLetter || $0.isNumber || $0 == "'" }.replacingOccurrences(of: "’", with: "'")
+        // Accents don't count, so "estan" matches "están" when typing Spanish.
+        word.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            .filter { $0.isLetter || $0.isNumber || $0 == "'" }
+            .replacingOccurrences(of: "’", with: "'")
     }
 
     /// Compares a typed attempt with the passage. Returns the indices of passage words that were

@@ -29,6 +29,7 @@ final class AudioPlayer: NSObject, ObservableObject {
     private var endObserver: NSObjectProtocol?
     private let synthesizer = AVSpeechSynthesizer()
     private var spokenText: String?
+    private var spokenLanguage = "en-US"
     private var title = ""
     private var audioURLs: [String: URL] = [:]
 
@@ -138,7 +139,7 @@ final class AudioPlayer: NSObject, ObservableObject {
 
     // MARK: - Spoken text (the Creed)
 
-    func toggleSpeech(id: String, text: String, title: String) {
+    func toggleSpeech(id: String, text: String, title: String, language: String = "en-US") {
         if currentID == id {
             isPlaying ? pause() : resume()
             return
@@ -147,6 +148,7 @@ final class AudioPlayer: NSObject, ObservableObject {
         currentID = id
         self.title = title
         spokenText = text
+        spokenLanguage = language
         errorMessage = nil
         activateSession()
         speak(text)
@@ -155,7 +157,7 @@ final class AudioPlayer: NSObject, ObservableObject {
 
     private func speak(_ text: String) {
         let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
+        utterance.voice = AVSpeechSynthesisVoice(language: spokenLanguage)
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.9 * rate
         utterance.postUtteranceDelay = 0.3
         synthesizer.speak(utterance)

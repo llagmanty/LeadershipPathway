@@ -5,13 +5,13 @@ struct AudioControl: View {
     enum Source {
         /// ESV narration of a passage.
         case esv(reference: String)
-        /// The phone reads text aloud (used for the Nicene Creed).
-        case speech(id: String, text: String)
+        /// The phone reads text aloud: the Nicene Creed, and the NBLA in Spanish.
+        case speech(id: String, text: String, language: String)
 
         var id: String {
             switch self {
             case .esv(let reference): reference
-            case .speech(let id, _): id
+            case .speech(let id, _, _): id
             }
         }
     }
@@ -119,8 +119,8 @@ struct AudioControl: View {
         switch source {
         case .esv(let reference):
             audio.toggleESV(reference: reference, title: title)
-        case .speech(let id, let text):
-            audio.toggleSpeech(id: id, text: text, title: title)
+        case .speech(let id, let text, let language):
+            audio.toggleSpeech(id: id, text: text, title: title, language: language)
         }
     }
 
@@ -131,14 +131,5 @@ struct AudioControl: View {
     static func time(_ seconds: Double) -> String {
         let total = max(Int(seconds.rounded()), 0)
         return String(format: "%d:%02d", total / 60, total % 60)
-    }
-}
-
-extension MemoryWork {
-    /// Audio for the passage the men recite this week.
-    var audioSource: AudioControl.Source {
-        if let reference = reciteReference { return .esv(reference: reference) }
-        let text = Course.bundled.creedClauses(through: part).joined(separator: " ")
-        return .speech(id: "creed-\(part)", text: text)
     }
 }

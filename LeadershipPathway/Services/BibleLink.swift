@@ -6,7 +6,7 @@ enum BibleLink {
     /// YouVersion's id for the English Standard Version.
     static let esvVersionID = 59
 
-    static func url(book: String, reference: String) -> URL? {
+    static func url(book: String, reference: String, version: MemoryVersion = .esv) -> URL? {
         guard let code = usfmCode(for: book) else { return nil }
         let location = parse(reference)
         var path = "\(code).\(location.chapter)"
@@ -14,13 +14,13 @@ enum BibleLink {
             path += ".\(verse)"
             if let end = location.endVerse { path += "-\(end)" }
         }
-        return URL(string: "https://www.bible.com/bible/\(esvVersionID)/\(path).ESV")
+        return URL(string: "https://www.bible.com/bible/\(version.youVersionID)/\(path).\(version.abbreviation)")
     }
 
     /// A full reference such as "Romans 12:1–2" or "1 Cor 10:13".
-    static func url(for fullReference: String) -> URL? {
+    static func url(for fullReference: String, version: MemoryVersion = .esv) -> URL? {
         guard let split = splitBook(fullReference) else { return nil }
-        return url(book: split.book, reference: split.reference)
+        return url(book: split.book, reference: split.reference, version: version)
     }
 
     /// Splits "1 John 1:9" into ("1 John", "1:9").

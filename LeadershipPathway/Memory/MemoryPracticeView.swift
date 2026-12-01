@@ -5,6 +5,8 @@ struct MemoryPracticeView: View {
     @EnvironmentObject private var store: ProgressStore
     @ObservedObject private var esv = ESVService.shared
     @ObservedObject private var audio = AudioPlayer.shared
+    @ObservedObject private var nbla = APIBibleService.shared
+    @AppStorage(MemoryVersion.storageKey) private var version = MemoryVersion.esv
     @Environment(\.dismiss) private var dismiss
 
     let week: CourseWeek
@@ -34,8 +36,11 @@ struct MemoryPracticeView: View {
     private var stepFinished: Bool {
         switch mode {
         case .read:
-            // Without the ESV key there is no audio or text to work through.
-            return audio.hasFinished(work.audioSource.id) || (work.isScripture && !esv.hasKey)
+            // Without the version's API key there is no audio or text to work through.
+            guard let source = MemoryContent.audioSource(work, esv: esv) else {
+                return !MemoryContent.hasSource(work, esv: esv)
+            }
+            return audio.hasFinished(source.id)
         case .firstLetters, .gaps, .mostlyHidden:
             return memoryText != nil && wordsToCheck.isSubset(of: revealed)
         case .test:
@@ -59,8 +64,8 @@ struct MemoryPracticeView: View {
                         .font(.subheadline)
                         .foregroundStyle(M3.onSurfaceVariant)
 
-                    if mode != .test, !work.isScripture || esv.hasKey {
-                        AudioControl(source: work.audioSource, title: work.reciteTitle, showsRepeat: true)
+                    if mode != .test, let source = MemoryContent.audioSource(work, esv: esv) {
+                        AudioControl(source: source, title: work.reciteTitle, showsRepeat: true)
                             .padding(12)
                             .background(M3.surfaceContainerLow, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
@@ -91,7 +96,7 @@ struct MemoryPracticeView: View {
             .safeAreaInset(edge: .bottom) {
                 if mode != .test { practiceStatusBar }
             }
-            .task { await MemoryContent.load(work, esv: esv) }
+            .task(id: version) { await MemoryContent.load(work, esv: esv) }
             .onChange(of: mode) { _, _ in
                 revealed = []
                 result = nil
@@ -250,13 +255,13 @@ struct MemoryPracticeView: View {
     private var attribution: some View {
         if work.isScripture {
             VStack(alignment: .leading, spacing: 6) {
-                if let url = BibleLink.url(for: work.reciteTitle) {
+                if let url = MemoryContent.bibleURL(work) {
                     Link(destination: url) {
-                        Label("Open in the Bible app (ESV)", systemImage: "book")
+                        Label("Open in the Bible app (\(version.abbreviation))", systemImage: "book")
                     }
                     .font(.subheadline)
                 }
-                Text("ESV · " + ESVService.copyrightNotice)
+                Text(MemoryContent.copyright)
                     .font(.caption2)
                     .foregroundStyle(M3.onSurfaceVariant)
             }
@@ -267,14 +272,14 @@ struct MemoryPracticeView: View {
     private var missingText: some View {
         VStack(alignment: .leading, spacing: 10) {
             if MemoryContent.isLoading(work, esv: esv) {
-                ProgressView("Loading the ESV text…")
+                ProgressView("Loading the \(version.abbreviation) text…")
             } else {
                 Label(MemoryContent.failure(work, esv: esv) ?? "The verse text isn't available.",
                       systemImage: "exclamationmark.triangle")
                     .foregroundStyle(M3.onSurfaceVariant)
-                if let url = BibleLink.url(for: work.reciteTitle) {
+                if let url = MemoryContent.bibleURL(work) {
                     Link(destination: url) {
-                        Label("Read \(work.reciteTitle) in the Bible app (ESV)", systemImage: "book")
+                        Label("Read \(work.reciteTitle) in the Bible app (\(version.abbreviation))", systemImage: "book")
                     }
                 }
             }

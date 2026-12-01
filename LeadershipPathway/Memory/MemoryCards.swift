@@ -4,6 +4,8 @@ import SwiftUI
 struct MemoryWorkCard: View {
     @EnvironmentObject private var store: ProgressStore
     @ObservedObject private var esv = ESVService.shared
+    @ObservedObject private var nbla = APIBibleService.shared
+    @AppStorage(MemoryVersion.storageKey) private var version = MemoryVersion.esv
     let week: CourseWeek
 
     @State private var practising: PracticeMode?
@@ -37,7 +39,7 @@ struct MemoryWorkCard: View {
                         .italic()
                         .fixedSize(horizontal: false, vertical: true)
                     if work.isScripture {
-                        Text("\(work.newReference ?? "") (ESV)")
+                        Text("\(work.newReference ?? "") (\(version.abbreviation))")
                             .font(.caption)
                             .foregroundStyle(M3.onSurfaceVariant)
                     }
@@ -66,7 +68,7 @@ struct MemoryWorkCard: View {
             }
         }
         .card()
-        .task { await MemoryContent.load(work, esv: esv) }
+        .task(id: version) { await MemoryContent.load(work, esv: esv) }
         .sheet(item: $practising) { mode in
             MemoryPracticeView(week: week, mode: mode)
         }
@@ -195,6 +197,8 @@ struct KnowingGodTile: View {
 struct MemoryWorkSection: View {
     @EnvironmentObject private var store: ProgressStore
     @ObservedObject private var esv = ESVService.shared
+    @ObservedObject private var nbla = APIBibleService.shared
+    @AppStorage(MemoryVersion.storageKey) private var version = MemoryVersion.esv
     let week: CourseWeek
     @State private var practising: PracticeMode?
 
@@ -209,8 +213,8 @@ struct MemoryWorkSection: View {
                         .foregroundStyle(M3.onSurfaceVariant)
                 }
             }
-            if !week.memory.isScripture || esv.hasKey {
-                AudioControl(source: week.memory.audioSource, title: week.memory.reciteTitle, showsRepeat: true)
+            if let source = MemoryContent.audioSource(week.memory, esv: esv) {
+                AudioControl(source: source, title: week.memory.reciteTitle, showsRepeat: true)
             }
             Button {
                 practising = PracticeMode.forDay(Date(), dueDate: week.dueDate)
@@ -218,13 +222,13 @@ struct MemoryWorkSection: View {
                 Label(store.practisedMemoryToday ? "Practised today. Practise again" : "Practise today",
                       systemImage: store.practisedMemoryToday ? "checkmark.circle.fill" : "play.fill")
             }
-            if week.memory.isScripture, let url = BibleLink.url(for: week.memory.reciteTitle) {
-                Link(destination: url) { Label("Open in the Bible app (ESV)", systemImage: "book") }
+            if week.memory.isScripture, let url = MemoryContent.bibleURL(week.memory) {
+                Link(destination: url) { Label("Open in the Bible app (\(version.abbreviation))", systemImage: "book") }
             }
         } header: {
             Text("Memory work · due \(week.dueDate.formatted(.dateTime.month(.abbreviated).day()))")
         }
-        .task { await MemoryContent.load(week.memory, esv: esv) }
+        .task(id: version) { await MemoryContent.load(week.memory, esv: esv) }
         .sheet(item: $practising) { mode in
             MemoryPracticeView(week: week, mode: mode)
         }
