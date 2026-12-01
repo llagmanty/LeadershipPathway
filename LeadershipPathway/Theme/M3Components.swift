@@ -206,10 +206,14 @@ extension View {
     /// effect. iOS 27 defaults to the hard style; the soft one gives the blurred depth instead.
     /// Both edges, because on iPad the tab bar sits at the top. Earlier systems keep their
     /// standard behaviour.
+    /// The navigation bar and the status bar above it stay transparent, on the app's surface
+    /// colour instead of the system's white, so content blurs under them too.
     @ViewBuilder
     func tabBarEdgeBlur() -> some View {
         if #available(iOS 26.0, *) {
             scrollEdgeEffectStyle(.soft, for: .vertical)
+                .containerBackground(M3.surface, for: .navigation)
+                .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
         } else {
             self
         }
