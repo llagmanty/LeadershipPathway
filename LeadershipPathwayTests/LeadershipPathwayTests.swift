@@ -132,3 +132,54 @@ final class MemoryPracticeTests: XCTestCase {
         XCTAssertGreaterThan(PracticeMode.test.difficulty, PracticeMode.mostlyHidden.difficulty)
     }
 }
+
+final class ProgressMergeTests: XCTestCase {
+    private func snapshot(_ passages: Set<String>, scores: [Int: Int] = [:]) -> ProgressSnapshot {
+        var snapshot = ProgressSnapshot()
+        snapshot.completedPassages = passages
+        snapshot.memoryBestScores = scores
+        return snapshot
+    }
+
+    func testFirstSyncKeepsWorkFromBothDevices() {
+        let merged = ProgressSnapshot.merge(base: ProgressSnapshot(), local: snapshot(["w1d1p0"]),
+                                            remote: snapshot(["w1d2p0"]))
+        XCTAssertEqual(merged.completedPassages, ["w1d1p0", "w1d2p0"])
+    }
+
+    func testNewDeviceTakesEverythingFromICloud() {
+        let remote = snapshot(["w1d1p0", "w1d1p1"], scores: [1: 90])
+        let merged = ProgressSnapshot.merge(base: ProgressSnapshot(), local: ProgressSnapshot(), remote: remote)
+        XCTAssertEqual(merged, remote)
+    }
+
+    func testMarkingUnreadOnOneDeviceSticks() {
+        let base = snapshot(["w1d1p0", "w1d1p1"])
+        let merged = ProgressSnapshot.merge(base: base, local: snapshot(["w1d1p0"]), remote: base)
+        XCTAssertEqual(merged.completedPassages, ["w1d1p0"])
+    }
+
+    func testResetOnAnotherDeviceClearsThisOne() {
+        let base = snapshot(["w1d1p0"], scores: [1: 80])
+        let merged = ProgressSnapshot.merge(base: base, local: base, remote: ProgressSnapshot())
+        XCTAssertEqual(merged, ProgressSnapshot())
+    }
+
+    func testConflictingScoresKeepTheBest() {
+        let base = snapshot([], scores: [1: 50])
+        let merged = ProgressSnapshot.merge(base: base, local: snapshot([], scores: [1: 70]),
+                                            remote: snapshot([], scores: [1: 90]))
+        XCTAssertEqual(merged.memoryBestScores[1], 90)
+    }
+
+    @MainActor
+    func testDayCompletesWhenItsPassagesWereReadOnDifferentDevices() {
+        let store = ProgressStore(plan: .bundled,
+                                  storageURL: FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json"))
+        let day = store.plan.allDays[0]
+        let merged = ProgressSnapshot.merge(base: ProgressSnapshot(), local: snapshot([day.passageKey(0)]),
+                                            remote: snapshot([day.passageKey(1)]))
+        store.replaceSnapshot(store.normalized(merged))
+        XCTAssertTrue(store.isComplete(day))
+    }
+}

@@ -5,15 +5,23 @@ import UIKit
 @main
 struct LeadershipPathwayApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @StateObject private var store = ProgressStore(plan: .bundled, course: .bundled)
+    @StateObject private var store: ProgressStore
+    @StateObject private var sync: ProgressSync
     @StateObject private var group = GroupStore.shared
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.light
+
+    init() {
+        let store = ProgressStore(plan: .bundled, course: .bundled)
+        _store = StateObject(wrappedValue: store)
+        _sync = StateObject(wrappedValue: ProgressSync(store: store))
+    }
 
     var body: some Scene {
         WindowGroup {
             ContentView()
                 .environmentObject(store)
                 .environmentObject(group)
+                .environmentObject(sync)
                 .preferredColorScheme(appearance.colorScheme)
         }
     }
@@ -38,6 +46,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any],
                      fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
         Task { @MainActor in
+            NotificationCenter.default.post(name: ProgressSync.remoteChange, object: nil)
             await GroupStore.shared.refresh()
             completionHandler(.newData)
         }

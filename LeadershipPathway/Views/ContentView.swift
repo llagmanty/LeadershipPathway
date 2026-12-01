@@ -3,6 +3,7 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject private var store: ProgressStore
     @EnvironmentObject private var group: GroupStore
+    @EnvironmentObject private var sync: ProgressSync
     @Environment(\.scenePhase) private var scenePhase
     @State private var selection = Tab.today
 
@@ -27,6 +28,7 @@ struct ContentView: View {
                 .tag(Tab.settings)
         }
         .tint(M3.primary)
+        .task { await sync.sync() }
         .task {
             #if DEBUG && !targetEnvironment(simulator)
             await group.seedSchemaIfNeeded()
@@ -35,9 +37,17 @@ struct ContentView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await group.refresh() } }
+            // Back from another device, or about to leave: bring progress up to date both ways.
+            if phase == .active || phase == .background { Task { await sync.sync() } }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: ProgressSync.remoteChange)) { _ in
+            Task { await sync.sync() }
         }
         // Publish this man's progress to his group whenever it changes.
-        .onChange(of: store.snapshot) { _, _ in group.scheduleMemberSync(from: store) }
+        .onChange(of: store.snapshot) { _, _ in
+            group.scheduleMemberSync(from: store)
+            sync.scheduleSync()
+        }
         .onChange(of: group.membership) { old, new in
             if old == nil, new != nil { selection = .group }
         }
@@ -58,7 +68,9 @@ struct ContentView: View {
 }
 
 #Preview {
+    let store = ProgressStore.preview
     ContentView()
-        .environmentObject(ProgressStore.preview)
+        .environmentObject(store)
         .environmentObject(GroupStore.shared)
+        .environmentObject(ProgressSync(store: store))
 }

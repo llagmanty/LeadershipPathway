@@ -315,6 +315,21 @@ final class ProgressStore: ObservableObject {
         return .onTrack
     }
 
+    // MARK: - Syncing
+
+    /// Takes in progress merged with iCloud. Does nothing when it's what this device already has.
+    func replaceSnapshot(_ merged: ProgressSnapshot) {
+        if merged != snapshot { snapshot = merged }
+    }
+
+    /// Makes day completion agree with the passages: after a merge, a day can have every passage
+    /// read (one on each device) without a completion date, or the other way round.
+    func normalized(_ snapshot: ProgressSnapshot) -> ProgressSnapshot {
+        var result = snapshot
+        for day in plan.allDays { updateDayCompletion(day, in: &result) }
+        return result
+    }
+
     // MARK: - Reset
 
     func resetProgress() {

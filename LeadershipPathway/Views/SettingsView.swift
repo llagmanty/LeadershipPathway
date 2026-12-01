@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsView: View {
     @EnvironmentObject private var store: ProgressStore
     @EnvironmentObject private var group: GroupStore
+    @EnvironmentObject private var sync: ProgressSync
 
     @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.light
     @AppStorage(MemoryVersion.storageKey) private var memoryVersion = MemoryVersion.esv
@@ -94,11 +95,19 @@ struct SettingsView: View {
                     }
 
                     Section {
+                        LabeledContent("iCloud sync", value: sync.statusText)
+                    } header: {
+                        Text("Your progress")
+                    } footer: {
+                        Text(sync.statusDetail ?? "Readings, notes and memory work are saved to your iCloud account, so they carry over to a new iPhone or iPad signed in with the same Apple Account.")
+                    }
+
+                    Section {
                         Button("Reset all progress", role: .destructive) {
                             confirmingReset = true
                         }
                     } footer: {
-                        Text("Clears every checked passage, note and memory score.")
+                        Text("Clears every checked passage, note and memory score, on all your devices.")
                     }
 
                     Section {
@@ -128,7 +137,7 @@ struct SettingsView: View {
             .confirmationDialog("Reset all progress?", isPresented: $confirmingReset, titleVisibility: .visible) {
                 Button("Reset", role: .destructive) { store.resetProgress() }
             } message: {
-                Text("This can't be undone.")
+                Text("This clears your progress on every device signed in to your iCloud account, and can't be undone.")
             }
             .onChange(of: reminderEnabled) { _, _ in updateReminder() }
             .onChange(of: reminderTime) { _, _ in updateReminder() }
@@ -158,7 +167,9 @@ struct SettingsView: View {
 }
 
 #Preview {
+    let store = ProgressStore.preview
     SettingsView()
-        .environmentObject(ProgressStore.preview)
+        .environmentObject(store)
         .environmentObject(GroupStore.shared)
+        .environmentObject(ProgressSync(store: store))
 }
