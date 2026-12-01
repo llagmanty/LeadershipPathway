@@ -8,7 +8,6 @@ struct TodayView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
-                    summaryCard
                     if let courseWeek = Course.bundled.currentWeek() {
                         MemoryWorkCard(week: courseWeek)
                     }
@@ -48,31 +47,6 @@ struct TodayView: View {
                 Text("From \(name)")
                     .font(.caption)
                     .foregroundStyle(M3.onSurfaceVariant)
-            }
-        }
-        .card()
-    }
-
-    private var summaryCard: some View {
-        HStack(spacing: 20) {
-            ZStack {
-                ProgressRing(fraction: store.overallFraction)
-                Text(store.overallFraction, format: .percent.precision(.fractionLength(0)))
-                    .font(.title3.bold())
-                    .monospacedDigit()
-            }
-            .frame(width: 96, height: 96)
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text(store.plan.title)
-                    .font(.headline)
-                Text("\(store.completedDays) of \(store.totalDays) days read")
-                    .font(.subheadline)
-                    .foregroundStyle(M3.onSurfaceVariant)
-                Label("\(store.currentStreak)-day streak", systemImage: "flame.fill")
-                    .font(.subheadline)
-                    .foregroundStyle(store.currentStreak > 0 ? M3.streak.color : M3.onSurfaceVariant)
-                ScheduleBadge(status: store.scheduleStatus)
             }
         }
         .card()
@@ -154,6 +128,36 @@ struct PassageTile: View {
         .accessibilityLabel("\(passage.displayName), \(passage.category.title)")
         .accessibilityValue(isComplete ? "Read" : "Not read")
         .accessibilityHint("Opens the passage")
+    }
+}
+
+/// Overall progress through the pathway: ring, days read, streak and schedule status.
+struct PathwaySummaryCard: View {
+    @EnvironmentObject private var store: ProgressStore
+
+    var body: some View {
+        HStack(spacing: 20) {
+            ZStack {
+                ProgressRing(fraction: store.overallFraction)
+                Text(store.overallFraction, format: .percent.precision(.fractionLength(0)))
+                    .font(.title3.bold())
+                    .monospacedDigit()
+            }
+            .frame(width: 96, height: 96)
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text(store.plan.title)
+                    .font(.headline)
+                Text("\(store.completedDays) of \(store.totalDays) days read")
+                    .font(.subheadline)
+                    .foregroundStyle(M3.onSurfaceVariant)
+                Label("\(store.currentStreak)-day streak", systemImage: "flame.fill")
+                    .font(.subheadline)
+                    .foregroundStyle(store.currentStreak > 0 ? M3.streak.color : M3.onSurfaceVariant)
+                ScheduleBadge(status: store.scheduleStatus)
+            }
+        }
+        .card()
     }
 }
 

@@ -11,15 +11,23 @@ struct PlanView: View {
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
-                List(visibleWeeks) { week in
-                    Group {
-                        NavigationLink(value: week) {
-                            WeekRow(week: week)
+                List {
+                    Section {
+                        PathwaySummaryCard()
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
+                    }
+                    Section {
+                        ForEach(visibleWeeks) { week in
+                            NavigationLink(value: week) {
+                                WeekRow(week: week)
+                            }
+                            .id(week.number)
                         }
-                        .id(week.number)
                     }
                     .m3Rows()
                 }
+                .listSectionSpacing(16)
                 .m3ListBackground()
                 .navigationTitle("Reading Plan")
                 .navigationDestination(for: ReadingWeek.self) { week in
