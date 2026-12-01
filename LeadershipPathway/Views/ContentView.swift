@@ -158,15 +158,26 @@ extension ContentView.AppTab {
 // MARK: - Bottom tab bar on wide screens
 
 private extension View {
-    /// Reserves the bar's height at the bottom of the tab (as safe-area padding, which every
-    /// nested scroll view, split view and action bar respects) and floats the bar over that
-    /// space. Always applied, with the bar shown or not, so resizing doesn't reset the tabs.
+    /// Pins the floating tab bar to the bottom of a tab. On iOS 26 and later it's a safe-area bar:
+    /// content is inset so nothing ends behind it, and scrolling content fades into Apple's soft
+    /// scroll edge blur beneath it, as under the iPhone tab bar. Earlier systems reserve the space
+    /// and float the bar over it. Always applied, with the bar shown or not, so resizing doesn't
+    /// reset the tabs.
+    @ViewBuilder
     func bottomTabBar(selection: Binding<ContentView.AppTab>, visible: Bool) -> some View {
-        safeAreaPadding(.bottom, visible ? FloatingTabBar.reservedHeight : 0)
-            .environment(\.floatingTabBarInset, visible ? FloatingTabBar.reservedHeight : 0)
-            .overlay(alignment: .bottom) {
+        let inset = visible ? FloatingTabBar.reservedHeight : 0
+        if #available(iOS 26.0, *) {
+            safeAreaBar(edge: .bottom, spacing: 0) {
                 if visible { FloatingTabBar(selection: selection) }
             }
+            .environment(\.floatingTabBarInset, inset)
+        } else {
+            safeAreaPadding(.bottom, inset)
+                .environment(\.floatingTabBarInset, inset)
+                .overlay(alignment: .bottom) {
+                    if visible { FloatingTabBar(selection: selection) }
+                }
+        }
     }
 }
 
