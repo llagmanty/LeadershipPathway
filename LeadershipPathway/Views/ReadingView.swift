@@ -5,6 +5,7 @@ struct ReadingView: View {
     @EnvironmentObject private var store: ProgressStore
     @ObservedObject private var esv = ESVService.shared
     @ObservedObject private var audio = AudioPlayer.shared
+    @ObservedObject private var follow = FollowAlong.shared
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
 
@@ -17,6 +18,10 @@ struct ReadingView: View {
     @State private var readInBibleApp = false
     @State private var viewportHeight: CGFloat = 0
     @State private var endMarkerY: CGFloat?
+    /// The passage laid out word by word for following along with the audio.
+    @State private var followText: FollowAlongText?
+    /// Following pauses while the reader scrolls by hand, and resumes a few seconds after.
+    @State private var followPausedUntil = Date.distantPast
 
     private var passage: Passage { day.passages[index] }
     private var reference: String { passage.displayName }
@@ -29,6 +34,7 @@ struct ReadingView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
+                ScrollViewReader { proxy in
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(reference)
@@ -42,12 +48,16 @@ struct ReadingView: View {
                         AudioControl(source: .esv(reference: reference), title: reference)
                             .padding(12)
                             .background(M3.surfaceContainerHigh, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        if let followNote {
+                            Label(followNote, systemImage: "text.word.spacing")
+                                .font(.footnote)
+                                .foregroundStyle(M3.onSurfaceVariant)
+                        }
                     }
 
                     if let text = esv.reading(for: reference) {
-                        Text(Self.format(text))
+                        passageText(text, proxy: proxy)
                             .font(.system(.body, design: .serif))
-                            .lineSpacing(6)
                             .textSelection(.enabled)
                         Text("ESV · " + ESVService.copyrightNotice)
                             .font(.caption2)
@@ -78,7 +88,9 @@ struct ReadingView: View {
                 }
                 .padding()
                 .padding(.bottom, 80)
+                }
             }
+            .onUserScroll { followPausedUntil = Date().addingTimeInterval(4) }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
                 viewportHeight = height
                 checkReachedEnd()
@@ -119,6 +131,45 @@ struct ReadingView: View {
                 .padding()
             }
             .task { await esv.loadReading(reference) }
+            .task(id: esv.reading(for: reference)) {
+                if let text = esv.reading(for: reference) { followText = FollowAlongText(text) }
+            }
+            .onChange(of: shouldFollow, initial: true) { _, start in
+                if start, let words = followText?.words { follow.prepare(reference: reference, words: words) }
+            }
+        }
+    }
+
+    /// Follow along once this passage's audio is playing and the text is laid out.
+    private var shouldFollow: Bool { audio.currentID == reference && followText != nil }
+
+    private var followNote: String? {
+        guard audio.currentID == reference else { return nil }
+        if follow.preparing.contains(reference), follow.starts[reference]?.first?.isFinite != true {
+            return "Getting the words ready to follow along…"
+        }
+        return follow.problems[reference]
+    }
+
+    /// The passage. While its audio plays, the word being read is highlighted and its line is
+    /// kept in view.
+    @ViewBuilder
+    private func passageText(_ text: String, proxy: ScrollViewProxy) -> some View {
+        if let followText, followText.source == text {
+            let following = audio.currentID == reference
+            TimelineView(.animation(minimumInterval: 0.1, paused: !(following && audio.isPlaying))) { _ in
+                let word = following ? follow.wordIndex(reference: reference, at: audio.currentTime) : nil
+                FollowAlongPassage(text: followText, highlight: word, scheme: passage.category.scheme)
+                    .onChange(of: word.flatMap { $0 < followText.wordLine.count ? followText.wordLine[$0] : nil }) { _, line in
+                        guard let line, audio.isPlaying, Date() >= followPausedUntil else { return }
+                        withAnimation(.easeInOut(duration: 0.4)) {
+                            proxy.scrollTo(FollowAlongText.lineID(line), anchor: UnitPoint(x: 0, y: 0.3))
+                        }
+                    }
+            }
+        } else {
+            Text(Self.format(text))
+                .lineSpacing(6)
         }
     }
 
@@ -152,8 +203,17 @@ struct ReadingView: View {
     /// Turns the API's plain text into something easy to read: small verse numbers and bold headings.
     static func format(_ text: String) -> AttributedString {
         var result = AttributedString()
+        for (i, line) in formatLines(text).enumerated() {
+            if i > 0 { result += AttributedString("\n") }
+            result += line
+        }
+        return result
+    }
+
+    /// The same formatting, one attributed string per line.
+    static func formatLines(_ text: String) -> [AttributedString] {
         let lines = text.components(separatedBy: "\n")
-        for (i, line) in lines.enumerated() {
+        return lines.enumerated().map { i, line in
             let previousBlank = i == 0 || lines[i - 1].trimmingCharacters(in: .whitespaces).isEmpty
             let nextBlank = i == lines.count - 1 || lines[i + 1].trimmingCharacters(in: .whitespaces).isEmpty
             let isHeading = !line.contains("[") && !line.hasPrefix(" ") && previousBlank && nextBlank
@@ -161,13 +221,10 @@ struct ReadingView: View {
             if isHeading {
                 var heading = AttributedString(line)
                 heading.font = .system(.headline, design: .default)
-                result += heading
-            } else {
-                result += verseLine(line)
+                return heading
             }
-            if i < lines.count - 1 { result += AttributedString("\n") }
+            return verseLine(line)
         }
-        return result
     }
 
     private static func verseLine(_ line: String) -> AttributedString {
@@ -190,5 +247,19 @@ struct ReadingView: View {
         }
         result += AttributedString(String(remainder))
         return result
+    }
+}
+
+private extension View {
+    /// Runs while the reader drags or flings the scroll view (iOS 18 and later).
+    @ViewBuilder
+    func onUserScroll(_ action: @escaping () -> Void) -> some View {
+        if #available(iOS 18.0, *) {
+            onScrollPhaseChange { _, phase in
+                if phase == .interacting || phase == .decelerating { action() }
+            }
+        } else {
+            self
+        }
     }
 }

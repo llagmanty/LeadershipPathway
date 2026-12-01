@@ -63,7 +63,7 @@ final class AudioPlayer: NSObject, ObservableObject {
         errorMessage = nil
         defer { isLoading = false }
         do {
-            let url = try await audioURL(for: reference)
+            let url = try await esvAudioURL(for: reference)
             guard currentID == reference else { return }
             activateSession()
             let item = AVPlayerItem(url: url)
@@ -83,7 +83,7 @@ final class AudioPlayer: NSObject, ObservableObject {
 
     /// The ESV API answers with a redirect to the MP3. Catch the redirect instead of downloading it,
     /// then stream from that address.
-    private func audioURL(for reference: String) async throws -> URL {
+    func esvAudioURL(for reference: String) async throws -> URL {
         if let cached = audioURLs[reference] { return cached }
         guard let key = ESVService.shared.apiKey else { throw URLError(.userAuthenticationRequired) }
         var components = URLComponents(string: "https://api.esv.org/v3/passage/audio/")!
@@ -125,6 +125,12 @@ final class AudioPlayer: NSObject, ObservableObject {
                 }
             }
         }
+    }
+
+    /// The playback position right now, finer than `elapsed`, for following along word by word.
+    var currentTime: Double {
+        guard let seconds = player?.currentTime().seconds, seconds.isFinite else { return elapsed }
+        return seconds
     }
 
     func seek(to seconds: Double) {
