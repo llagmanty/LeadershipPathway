@@ -39,53 +39,6 @@ struct SettingsView: View {
             Form {
                 Group {
                     Section {
-                        Picker("Appearance", selection: $appearance) {
-                            ForEach(AppAppearance.allCases) { option in
-                                Text(option.title).tag(option)
-                            }
-                        }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
-                    } header: {
-                        Text("Appearance")
-                    } footer: {
-                        Text(appearance == .system
-                             ? "Follows your iPhone's light or dark setting."
-                             : "Always \(appearance.title.lowercased()), whatever your iPhone is set to.")
-                    }
-
-                    Section {
-                        Picker("Bible version", selection: $memoryVersion) {
-                            ForEach(MemoryVersion.allCases) { version in
-                                Text(version.abbreviation).tag(version)
-                            }
-                        }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
-                        LabeledContent(memoryVersion.name,
-                                       value: memoryVersionConnected ? "Connected" : "No API key")
-                    } header: {
-                        Text("Memory work")
-                    } footer: {
-                        Text(memoryVersion == .esv
-                             ? "Memory verses in the ESV, with Crossway's audio recording. Daily readings are always in the ESV."
-                             : "Memory verses in the Nueva Biblia de las Américas, from API.Bible, read aloud by your iPhone's Spanish voice. Daily readings stay in the ESV.")
-                    }
-
-                    Section {
-                        Toggle("Highlight words as they're read", isOn: $followAlong)
-                    } header: {
-                        Text("Listening")
-                    } footer: {
-                        if speechDenied {
-                            Text("Speech Recognition is turned off for this app. Allow it in the Settings app to follow along.")
-                                .foregroundStyle(M3.error)
-                        } else {
-                            Text("While the ESV audio plays, each word lights up and the text scrolls along with it. Speech recognition on your iPhone matches the recording to the text; the audio never leaves your device.")
-                        }
-                    }
-
-                    Section {
                         if let week = Course.bundled.currentWeek() {
                             LabeledContent("This week", value: "Week \(week.week), due \(week.dueDate.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))")
                         }
@@ -133,6 +86,53 @@ struct SettingsView: View {
                         }
                     } footer: {
                         Text("Clears every checked passage, note and memory score, on all your devices.")
+                    }
+
+                    Section {
+                        Picker("Appearance", selection: $appearance) {
+                            ForEach(AppAppearance.allCases) { option in
+                                Text(option.title).tag(option)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                    } header: {
+                        Text("Appearance")
+                    } footer: {
+                        Text(appearance == .system
+                             ? "Follows your iPhone's light or dark setting."
+                             : "Always \(appearance.title.lowercased()), whatever your iPhone is set to.")
+                    }
+
+                    Section {
+                        Picker("Bible version", selection: $memoryVersion) {
+                            ForEach(MemoryVersion.allCases) { version in
+                                Text(version.abbreviation).tag(version)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        LabeledContent(memoryVersion.name,
+                                       value: memoryVersionConnected ? "Connected" : "No API key")
+                    } header: {
+                        Text("Memory work")
+                    } footer: {
+                        Text(memoryVersion == .esv
+                             ? "Memory verses in the ESV, with Crossway's audio recording. Daily readings are always in the ESV."
+                             : "Memory verses in the Nueva Biblia de las Américas, from API.Bible, read aloud by your iPhone's Spanish voice. Daily readings stay in the ESV.")
+                    }
+
+                    Section {
+                        Toggle("Highlight words as they're read", isOn: $followAlong)
+                    } header: {
+                        Text("Listening")
+                    } footer: {
+                        if speechDenied {
+                            Text("Speech Recognition is turned off for this app. Allow it in the Settings app to follow along.")
+                                .foregroundStyle(M3.error)
+                        } else {
+                            Text("While the ESV audio plays, each word lights up and the text scrolls along with it. Speech recognition on your iPhone matches the recording to the text; the audio never leaves your device.")
+                        }
                     }
 
                     Section {
