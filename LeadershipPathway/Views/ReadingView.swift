@@ -38,7 +38,7 @@ struct ReadingView: View {
         case .sheet:
             NavigationStack {
                 page
-                    .navigationTitle(day.title)
+                    .navigationTitle(reference)
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) {
@@ -54,7 +54,7 @@ struct ReadingView: View {
         case .inline(let expand):
             page
                 .floatingStudyHeader {
-                    InlineStudyHeader(title: day.title, expand: expand) {
+                    InlineStudyHeader(title: reference, expand: expand) {
                         if bibleURL != nil { bibleAppButton }
                     }
                 }
