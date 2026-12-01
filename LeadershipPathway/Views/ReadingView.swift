@@ -77,13 +77,10 @@ struct ReadingView: View {
             ScrollView {
                 ScrollViewReader { proxy in
                 VStack(alignment: .leading, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(reference)
-                            .font(.largeTitle.bold())
-                        Label(passage.category.title, systemImage: passage.category.symbol)
-                            .font(.subheadline)
-                            .foregroundStyle(passage.category.color)
-                    }
+                    // The passage name is the title above; this line says which reading track it's from.
+                    Label(passage.category.title, systemImage: passage.category.symbol)
+                        .font(.subheadline)
+                        .foregroundStyle(passage.category.color)
 
                     if esv.hasKey {
                         AudioControl(source: .esv(reference: reference), title: reference)
