@@ -18,7 +18,8 @@ struct PlanView: View {
     }
 
     var body: some View {
-        NavigationSplitView {
+        // Both columns stay visible side by side; there's no button to collapse the weeks.
+        NavigationSplitView(columnVisibility: .constant(.all)) {
             ScrollViewReader { proxy in
                 List(selection: $selectedWeek) {
                     Section {
@@ -60,6 +61,7 @@ struct PlanView: View {
                 }
             }
             .navigationSplitViewColumnWidth(min: 320, ideal: 380, max: 440)
+            .toolbar(removing: .sidebarToggle)
         } detail: {
             NavigationStack {
                 if let selectedWeek {

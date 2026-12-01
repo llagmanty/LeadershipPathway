@@ -5,6 +5,7 @@ struct ContentView: View {
     @EnvironmentObject private var group: GroupStore
     @EnvironmentObject private var sync: ProgressSync
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var selection = AppTab.today
 
     enum AppTab: Int, CaseIterable { case today = 1, plan, group, progress, settings }
@@ -52,19 +53,32 @@ struct ContentView: View {
 }
 
 extension ContentView {
-    /// The five sections. On iPadOS 18 and later the tab bar sits at the top and can turn into a
-    /// sidebar (Apple's sidebar-adaptable style); on iPhone it stays at the bottom, as before.
+    /// The five sections. On iPhone the system tab bar sits at the bottom. iPadOS puts its tab bar
+    /// at the top, so on wide screens the system bar is hidden and the same five tabs float in a
+    /// bar at the bottom instead, within easy reach of the thumbs, as on iPhone.
     @ViewBuilder
     private var tabs: some View {
+        let wide = sizeClass == .regular
         if #available(iOS 18.0, *) {
             TabView(selection: $selection) {
-                Tab("Today", systemImage: "sun.max.fill", value: AppTab.today) { TodayView() }
-                Tab("Plan", systemImage: "list.bullet.rectangle", value: AppTab.plan) { PlanView() }
-                Tab("Group", systemImage: "person.3.fill", value: AppTab.group) { GroupView() }
-                Tab("Progress", systemImage: "chart.bar.fill", value: AppTab.progress) { StatsView() }
-                Tab("Settings", systemImage: "gearshape.fill", value: AppTab.settings) { SettingsView() }
+                Tab("Today", systemImage: AppTab.today.symbol, value: AppTab.today) {
+                    TodayView().toolbar(wide ? .hidden : .automatic, for: .tabBar)
+                }
+                Tab("Plan", systemImage: AppTab.plan.symbol, value: AppTab.plan) {
+                    PlanView().toolbar(wide ? .hidden : .automatic, for: .tabBar)
+                }
+                Tab("Group", systemImage: AppTab.group.symbol, value: AppTab.group) {
+                    GroupView().toolbar(wide ? .hidden : .automatic, for: .tabBar)
+                }
+                Tab("Progress", systemImage: AppTab.progress.symbol, value: AppTab.progress) {
+                    StatsView().toolbar(wide ? .hidden : .automatic, for: .tabBar)
+                }
+                Tab("Settings", systemImage: AppTab.settings.symbol, value: AppTab.settings) {
+                    SettingsView().toolbar(wide ? .hidden : .automatic, for: .tabBar)
+                }
             }
-            .tabViewStyle(.sidebarAdaptable)
+            .tabViewStyle(.tabBarOnly)
+            .bottomTabBar(selection: $selection, visible: wide)
             .background { tabShortcuts }
         } else {
             TabView(selection: $selection) {
@@ -103,6 +117,16 @@ extension ContentView {
 }
 
 extension ContentView.AppTab {
+    var symbol: String {
+        switch self {
+        case .today: "sun.max.fill"
+        case .plan: "list.bullet.rectangle"
+        case .group: "person.3.fill"
+        case .progress: "chart.bar.fill"
+        case .settings: "gearshape.fill"
+        }
+    }
+
     var title: String {
         switch self {
         case .today: "Today"
@@ -120,4 +144,71 @@ extension ContentView.AppTab {
         .environmentObject(store)
         .environmentObject(GroupStore.shared)
         .environmentObject(ProgressSync(store: store))
+}
+
+// MARK: - Bottom tab bar on wide screens
+
+private extension View {
+    /// Pins the floating tab bar to the bottom, insetting the content so nothing hides behind it.
+    /// On iOS 26 and later it's a safe-area bar, so scrolling content gets the same soft edge blur
+    /// as under the iPhone tab bar. The modifier is always applied, with the bar shown or not, so
+    /// resizing a window doesn't reset the tabs.
+    @ViewBuilder
+    func bottomTabBar(selection: Binding<ContentView.AppTab>, visible: Bool) -> some View {
+        if #available(iOS 26.0, *) {
+            safeAreaBar(edge: .bottom) {
+                if visible { FloatingTabBar(selection: selection) }
+            }
+        } else {
+            safeAreaInset(edge: .bottom) {
+                if visible { FloatingTabBar(selection: selection) }
+            }
+        }
+    }
+}
+
+/// The five tabs in a floating Liquid Glass capsule, like the iPhone tab bar. On wide screens Apple
+/// shows tab icons and labels side by side, so they sit in a row here too.
+private struct FloatingTabBar: View {
+    @Binding var selection: ContentView.AppTab
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(ContentView.AppTab.allCases, id: \.self) { tab in
+                let selected = selection == tab
+                Button {
+                    selection = tab
+                } label: {
+                    Label(tab.title, systemImage: tab.symbol)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(selected ? M3.primary : M3.onSurface)
+                        .padding(.horizontal, 20)
+                        .frame(minHeight: 50)
+                        .background {
+                            if selected { Capsule().fill(M3.onSurface.opacity(0.08)) }
+                        }
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .contentShape(.hoverEffect, Capsule())
+                .hoverEffect(.highlight)
+                .accessibilityAddTraits(selected ? [.isSelected] : [])
+            }
+        }
+        .padding(6)
+        .floatingBarBackground()
+        .padding(.bottom, 8)
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func floatingBarBackground() -> some View {
+        if #available(iOS 26.0, *) {
+            glassEffect(.regular.interactive(), in: .capsule)
+        } else {
+            background(.regularMaterial, in: Capsule())
+                .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
+        }
+    }
 }
