@@ -7,7 +7,7 @@ struct TodayView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(spacing: 28) {
                     if let courseWeek = Course.bundled.currentWeek() {
                         MemoryWorkCard(week: courseWeek)
                     }

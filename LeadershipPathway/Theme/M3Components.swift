@@ -151,8 +151,8 @@ extension View {
             .background(M3.surface)
     }
 
-    /// Gives every row inside the M3 card colour.
+    /// Rows sit directly on the surface, with no card background.
     func m3Rows() -> some View {
-        listRowBackground(M3.surfaceContainerLow)
+        listRowBackground(Color.clear)
     }
 }

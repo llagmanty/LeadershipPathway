@@ -18,12 +18,13 @@ extension ProgressStore {
     }
 }
 
+/// A section of a screen. Sections sit directly on the surface, with no card background;
+/// the spacing between them does the grouping.
 struct CardBackground: ViewModifier {
     func body(content: Content) -> some View {
         content
-            .padding()
+            .padding(.vertical, 6)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(M3.surfaceContainerLow, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
 

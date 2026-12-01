@@ -6,7 +6,7 @@ struct StatsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 16) {
+                VStack(spacing: 28) {
                     overview
                     statsGrid
                     trackProgress
