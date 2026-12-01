@@ -100,7 +100,7 @@ struct ReadingView: View {
                     }
                 }
             }
-            .safeAreaInset(edge: .bottom) {
+            .bottomActionBar {
                 Button {
                     let wasComplete = isComplete
                     withAnimation(.snappy) { store.setPassage(day, index: index, complete: !wasComplete) }
@@ -116,7 +116,6 @@ struct ReadingView: View {
                 .disabled(!isComplete && !canMarkRead)
                 .sensoryFeedback(.success, trigger: canMarkRead) { old, new in !old && new && !isComplete }
                 .padding()
-                .background(M3.surfaceContainer)
             }
             .task { await esv.loadReading(reference) }
         }

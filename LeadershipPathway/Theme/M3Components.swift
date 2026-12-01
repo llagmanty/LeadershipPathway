@@ -37,6 +37,21 @@ extension PassageCategory {
 
 // MARK: - Buttons
 
+extension M3 {
+    /// M3's disabled container is on-surface at 12% over the surface. Laid on the surface colour
+    /// itself, so it looks the same but stays solid when the button floats over scrolling content.
+    static let disabledContainer = Color(uiColor: UIColor { traits in
+        let base = UIColor(M3.surface).resolvedColor(with: traits)
+        let tint = UIColor(M3.onSurface).resolvedColor(with: traits)
+        var (r1, g1, b1, a1): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+        var (r2, g2, b2, a2): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+        base.getRed(&r1, green: &g1, blue: &b1, alpha: &a1)
+        tint.getRed(&r2, green: &g2, blue: &b2, alpha: &a2)
+        let t: CGFloat = 0.12
+        return UIColor(red: r1 + (r2 - r1) * t, green: g1 + (g2 - g1) * t, blue: b1 + (b2 - b1) * t, alpha: 1)
+    })
+}
+
 /// M3 filled button: the highest-emphasis action. Fully rounded, container colour with its
 /// on-colour for the label; disabled uses on-surface at 12% / 38% as M3 specifies.
 struct M3FilledButtonStyle: ButtonStyle {
@@ -50,7 +65,7 @@ struct M3FilledButtonStyle: ButtonStyle {
             .foregroundStyle(isEnabled ? content : M3.onSurface.opacity(0.38))
             .frame(minHeight: 50)
             .padding(.horizontal, 20)
-            .background(isEnabled ? container : M3.onSurface.opacity(0.12), in: Capsule())
+            .background(isEnabled ? container : M3.disabledContainer, in: Capsule())
             .overlay(Capsule().fill(content.opacity(configuration.isPressed ? 0.12 : 0)))
             .contentShape(Capsule())
     }
@@ -66,7 +81,7 @@ struct M3TonalButtonStyle: ButtonStyle {
             .foregroundStyle(isEnabled ? M3.onSecondaryContainer : M3.onSurface.opacity(0.38))
             .frame(minHeight: 44)
             .padding(.horizontal, 18)
-            .background(isEnabled ? M3.secondaryContainer : M3.onSurface.opacity(0.12), in: Capsule())
+            .background(isEnabled ? M3.secondaryContainer : M3.disabledContainer, in: Capsule())
             .overlay(Capsule().fill(M3.onSecondaryContainer.opacity(configuration.isPressed ? 0.12 : 0)))
             .contentShape(Capsule())
     }
@@ -172,6 +187,21 @@ extension View {
             scrollEdgeEffectStyle(.soft, for: .bottom)
         } else {
             self
+        }
+    }
+
+    /// Pins actions to the bottom of a scrolling screen as Apple does on iOS 26 and later: a
+    /// safe-area bar with no background of its own, so the content scrolling under it fades into the
+    /// soft scroll edge blur, the same treatment as under the tab bar. Earlier systems get the
+    /// standard bar material.
+    @ViewBuilder
+    func bottomActionBar<Bar: View>(@ViewBuilder _ content: () -> Bar) -> some View {
+        let bar = content()
+        if #available(iOS 26.0, *) {
+            safeAreaBar(edge: .bottom) { bar }
+                .scrollEdgeEffectStyle(.soft, for: .bottom)
+        } else {
+            safeAreaInset(edge: .bottom) { bar.background(.bar) }
         }
     }
 
