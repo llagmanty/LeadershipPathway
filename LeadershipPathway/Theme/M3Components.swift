@@ -149,6 +149,19 @@ extension View {
     func m3ListBackground() -> some View {
         scrollContentBackground(.hidden)
             .background(M3.surface)
+            .tabBarEdgeBlur()
+    }
+
+    /// Content scrolling under the Liquid Glass tab bar fades into a soft blur, Apple's scroll edge
+    /// effect. iOS 27 defaults to the hard style; the soft one gives the blurred depth instead.
+    /// Earlier systems keep their standard behaviour.
+    @ViewBuilder
+    func tabBarEdgeBlur() -> some View {
+        if #available(iOS 26.0, *) {
+            scrollEdgeEffectStyle(.soft, for: .bottom)
+        } else {
+            self
+        }
     }
 
     /// Rows sit directly on the surface, with no card background.

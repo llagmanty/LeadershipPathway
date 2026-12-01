@@ -15,6 +15,7 @@ struct StatsView: View {
                 .padding()
             }
             .background(M3.surface)
+            .tabBarEdgeBlur()
             .toolbar(.hidden, for: .navigationBar)
         }
     }

@@ -68,6 +68,7 @@ struct GroupView: View {
             .padding()
         }
         .background(M3.surface)
+        .tabBarEdgeBlur()
     }
 
     // MARK: - In a group

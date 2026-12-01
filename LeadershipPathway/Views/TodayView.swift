@@ -26,6 +26,7 @@ struct TodayView: View {
                 .padding()
             }
             .background(M3.surface)
+            .tabBarEdgeBlur()
             .toolbar(.hidden, for: .navigationBar)
         }
     }
